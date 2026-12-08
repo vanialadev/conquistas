@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova senha · Conquistas</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 22rem; margin: 3rem auto; padding: 0 1rem; }
+  input, button { width: 100%; box-sizing: border-box; padding: .8rem; margin-top: .8rem; font-size: 1rem; border-radius: .6rem; }
+  input { border: 1px solid #ccc; }
+  button { background: #231f20; color: #fff; border: 0; }
+</style>
+<h1>Nova senha</h1>
+<form>
+  <input type="password" minlength="8" required placeholder="Nova senha (8+ caracteres)" autocomplete="new-password">
+  <button>Salvar</button>
+</form>
+<p role="status"></p>
+<script>
+  const token = location.hash.slice(1);
+  const status = document.querySelector('[role=status]');
+  document.querySelector('form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const password = document.querySelector('input').value;
+    const response = await fetch('/auth/reset', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token, password }),
+    });
+    status.textContent = response.ok ? 'Senha trocada! Já pode entrar no app.' : (await response.json()).error;
+  });
+</script>
+</html>
