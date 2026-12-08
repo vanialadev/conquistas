@@ -1,0 +1,24 @@
+# Gradle e Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Configuração local (caminho do SDK)
+local.properties
+
+# Android Studio
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Artefatos e chaves de assinatura
+*.apk
+*.aab
+*.jks
+*.keystore
+
+# Variáveis de ambiente e macOS
+.env
+.DS_Store
