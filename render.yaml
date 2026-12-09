@@ -20,3 +20,4 @@ services:
       - { key: MAIL_FROM, sync: false }
       - { key: STEAM_API_KEY, sync: false }
       - { key: FIREBASE_SERVICE_ACCOUNT, sync: false }
+      - { key: ADMIN_TOKEN, sync: false }

@@ -32,6 +32,13 @@ npm test
 | `GET /progress` | nível, título, XP, sequência, missões do dia e avisos não lidos |
 | `GET /goals` · `POST /goals` `{gameId,days}` · `DELETE /goals/:id` | metas para completar um jogo |
 | `GET /notifications` · `POST /notifications/read` | central de notificações |
+| `GET /games/:id/achievements` | lista de conquistas, com `alerts` (perdíveis ainda abertas) e `multiplayer`; cada item traz `missable`/`multiplayer` |
+| `GET /games/:id/insights` | tempo estimado (`null` com menos de 5 jogadores) e o seu diário do jogo |
+| `GET /quick?hours=` | platinas rápidas: jogos que faltam, do mais curto ao mais longo, com o XP |
+| `GET /games/:id/partners?achievement=` · `POST /games/:id/partners/invite` | amigos sem a conquista de multiplayer e o convite (silenciados não recebem) |
+| `POST /flags/suggest` | sugere conquista perdível/multiplayer; só publica depois da revisão |
+| `PUT·DELETE /games/:id/review` · `GET /diary` | diário por jogo (privado) |
+| `/admin` | revisão da curadoria; só existe com `ADMIN_TOKEN`. Dados iniciais em `data/curadoria.json` |
 | `GET /feed` · `PUT /feed/:id/reaction` `{reaction}` | mural dos amigos (`TROPHY`, `FIRE`, `CLAP` ou vazio) |
 | `GET /recap?period=AAAA-MM` ou `AAAA` | retrospectiva |
 | `POST /auth/social` `{idToken}` | entra (ou cria a conta) com o login Google/Apple do Firebase; precisa de `FIREBASE_SERVICE_ACCOUNT` |

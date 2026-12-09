@@ -1,11 +1,11 @@
 // Níveis, missões diárias, metas, notificações, mural, retrospectiva e sugestões.
 // Registrado dentro das rotas com login (request.account).
 import { dayOf } from './community.js';
-import { gameStatus } from './games.js';
+import { gameStatus, titleKey } from './games.js';
 import { STORES } from './stores.js';
 
 // Quanto vale cada coisa. Jogos preenchidos à mão não pontuam, para ninguém inventar XP.
-const XP = { achievement: 10, completed: 200, platinum: 100, playDay: 15, goal: 300 };
+export const XP = { achievement: 10, completed: 200, platinum: 100, playDay: 15, goal: 300 };
 
 // Nível em que cada título começa.
 const TITLES = [[1, 'Novato'], [5, 'Explorador'], [10, 'Caçador'], [20, 'Veterano'], [35, 'Mestre'], [50, 'Lenda']];
@@ -333,7 +333,19 @@ export function progressRoutes(app, { db }) {
     for (const { title } of plays) perGame.set(title, (perGame.get(title) ?? 0) + 1);
     const top = [...perGame].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))[0];
     const days = [...new Set(plays.map((item) => item.day))];
+    // O que a pessoa jogou no período, com a nota e o comentário do diário (de qualquer data).
+    const { rows: notes } = await db.query('SELECT game_key, stars, comment FROM reviews WHERE user_id = $1', [account.id]);
+    const played = [...perGame]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'pt-BR'))
+      .slice(0, 50)
+      .map(([title, count]) => {
+        const note = notes.find((item) => item.game_key === titleKey(title));
+        return { title, days: count, stars: note?.stars ?? null, comment: note?.comment ?? '' };
+      });
+    const rated = played.filter((item) => item.stars != null);
     return {
+      played,
+      averageStars: rated.length ? Math.round((rated.reduce((sum, item) => sum + item.stars, 0) / rated.length) * 10) / 10 : null,
       period: query.period,
       days: days.length,
       streak: longestRun(days),
