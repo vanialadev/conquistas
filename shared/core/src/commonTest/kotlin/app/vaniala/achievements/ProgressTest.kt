@@ -23,3 +23,27 @@ class ProgressTest {
         assertEquals("1 dia jogado", Recap("2026", days = 1).lines.first())
     }
 }
+
+class InsightsTest {
+    @Test
+    fun estimativaSempreMostraABase() {
+        val estimate = Estimate(720, 320, "cerca de 12 h", "baseado em 320 jogadores")
+        assertEquals("cerca de 12 h (baseado em 320 jogadores)", estimate.label)
+    }
+
+    @Test
+    fun estrelasEDiario() {
+        assertEquals("★★★★☆", Stars.text(4))
+        assertEquals("☆☆☆☆☆", Stars.text(0))
+        assertEquals("★★★★★", Stars.text(9))
+        assertEquals("09/03/2026", DiaryEntry("Jogo", 5, day = "2026-03-09").date)
+        assertEquals("Nota média dos seus jogos: 4,5 de 5", Recap("2026", averageStars = 4.5).lines.last())
+    }
+
+    @Test
+    fun alertasVemDaListaDeConquistas() {
+        val list = AchievementList(alerts = listOf(Flagged("Chefão", "Antes do capítulo 5", "Wiki")))
+        assertEquals("Antes do capítulo 5", list.alerts.single().note)
+        assertEquals(false, Achievement("A", unlocked = false).missable)
+    }
+}

@@ -114,6 +114,8 @@ data class Recap(
     val completed: Int = 0,
     val topGame: String = "",
     val topGameDays: Int = 0,
+    val played: List<RecapGame> = emptyList(),
+    val averageStars: Double? = null,
 ) {
     val lines: List<String>
         get() = listOfNotNull(
@@ -123,6 +125,7 @@ data class Recap(
             count(achievements, "conquista nova", "conquistas novas"),
             count(completed, "jogo completado", "jogos completados"),
             if (topGame.isNotEmpty()) "Mais jogado: $topGame (${count(topGameDays, "dia", "dias")})" else null,
+            averageStars?.let { "Nota média dos seus jogos: ${it.toString().replace('.', ',')} de 5" },
         )
 
     private fun count(value: Int, one: String, many: String) = "$value ${if (value == 1) one else many}"

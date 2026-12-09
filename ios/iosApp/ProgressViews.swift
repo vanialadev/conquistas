@@ -176,6 +176,18 @@ struct RecapView: View {
                         Label("Compartilhar cartão", systemImage: "square.and.arrow.up")
                     }
                 }
+                if !recap.played.isEmpty {
+                    Section("O que você jogou e o que achou") {
+                        ForEach(Array(recap.played.enumerated()), id: \.offset) { _, game in
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(game.title).font(.headline)
+                                Hint(game.days == 1 ? "1 dia jogado" : "\(game.days) dias jogados")
+                                if let stars = game.stars { Text(Stars.shared.text(stars: stars.int32Value)).foregroundStyle(.tint) }
+                                if !game.comment.isEmpty { Text(game.comment) }
+                            }
+                        }
+                    }
+                }
                 Note(text: "Conquistas novas e jogos completados contam a partir das sincronizações feitas depois desta atualização.")
             }
         }

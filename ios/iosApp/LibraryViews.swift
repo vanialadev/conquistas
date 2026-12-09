@@ -126,6 +126,7 @@ struct GameView: View {
                         Label("Comparar com um amigo", systemImage: "person.2")
                     }
                 }
+                GameExtras(gameId: selected, loaded: result)
                 if copy.total > 0 && copy.status != .complete {
                     Section("Meta para completar") {
                         Picker("Prazo", selection: $period) {
@@ -159,6 +160,8 @@ struct GameView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(achievement.name).font(.headline)
                                 if achievement.ultraRare { SmallTag("💎 Ultra rara") }
+                                if achievement.missable { SmallTag("⚠️ Pode ficar perdida") }
+                                if achievement.multiplayer { SmallTag("👥 Multiplayer") }
                                 if !achievement.description_.isEmpty { Hint(achievement.description_) }
                                 Hint([achievement.reward(store: copy.store), achievement.details].filter { !$0.isEmpty }.joined(separator: " · "))
                             }

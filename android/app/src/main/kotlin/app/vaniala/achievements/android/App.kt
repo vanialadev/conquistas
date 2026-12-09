@@ -149,6 +149,8 @@ private fun MainNav(session: Session) {
             composable("goals") { GoalsScreen(session, back) { nav.navigate("suggestions") } }
             composable("suggestions") { SuggestionsScreen(session, back, ::openGame) }
             composable("recap") { RecapScreen(session, back) }
+            composable("quick") { QuickScreen(session, back, ::openGame) }
+            composable("diary") { DiaryScreen(session, back) }
             composable("premium") { PremiumScreen(session, back) }
             composable("evolution") { EvolutionScreen(session, back) }
             composable("compare/{id}") { entry -> CompareScreen(session, entry.arguments!!.getString("id")!!.toInt(), back) }

@@ -70,6 +70,8 @@ fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> 
         }
         Item("Metas de platina", { Text("🎯") }, { go("goals") }) { Hint("Jogos que você quer completar") }
         Item("O que jogar agora?", { Text("🎮") }, { go("suggestions") }) { Hint("Os mais perto de 100%") }
+        Item("Platinas rápidas", { Text("⚡") }, { go("quick") }) { Hint("Jogos curtos para subir de nível") }
+        Item("Diário", { Text("📓") }, { go("diary") }) { Hint("Sua nota e comentário de cada jogo") }
         Item("Retrospectiva", { Text("📊") }, { go("recap") }) { Hint("Seu mês e seu ano, para compartilhar") }
         Item("Evolução", { Text("📈") }, { go("evolution") }) { Hint("Gamerscore, troféus e pontos no tempo") }
         Item("Calendário", { Icon(Icons.Default.DateRange, null) }, onCalendar) { Hint("Os dias em que você jogou") }

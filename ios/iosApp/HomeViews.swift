@@ -49,6 +49,8 @@ struct HomeView: View {
             }
             NavigationLink { GoalsView() } label: { Label("Metas de platina", systemImage: "target") }
             NavigationLink { SuggestionsView() } label: { Label("O que jogar agora?", systemImage: "gamecontroller") }
+            NavigationLink { QuickView() } label: { Label("Platinas rápidas", systemImage: "bolt") }
+            NavigationLink { DiaryView() } label: { Label("Diário", systemImage: "book") }
             NavigationLink { RecapView() } label: { Label("Retrospectiva", systemImage: "chart.bar") }
             NavigationLink { EvolutionView() } label: { Label("Evolução", systemImage: "chart.line.uptrend.xyaxis") }
             NavigationLink { CalendarView() } label: { Label("Calendário", systemImage: "calendar") }
