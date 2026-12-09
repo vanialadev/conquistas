@@ -29,6 +29,25 @@ npm test
 | `GET /friends` · `POST /friends` `{code}` · `POST /friends/:id/accept` · `DELETE /friends/:id` | código, amigos e convites |
 | `GET /friends/:id` · `GET /ranking` | perfil do amigo · números para o ranking |
 | `GET /wishlist` · `POST /wishlist` `{title,store}` · `DELETE /wishlist/:id` | lista de desejos |
+| `GET /progress` | nível, título, XP, sequência, missões do dia e avisos não lidos |
+| `GET /goals` · `POST /goals` `{gameId,days}` · `DELETE /goals/:id` | metas para completar um jogo |
+| `GET /notifications` · `POST /notifications/read` | central de notificações |
+| `GET /feed` · `PUT /feed/:id/reaction` `{reaction}` | mural dos amigos (`TROPHY`, `FIRE`, `CLAP` ou vazio) |
+| `GET /recap?period=AAAA-MM` ou `AAAA` | retrospectiva |
+| `GET /suggestions` | o que jogar agora (mais perto de 100%) |
+
+## Níveis e pontos
+
+| O que | XP |
+|---|---|
+| conquista desbloqueada | 10 |
+| jogo 100% | 200 |
+| platina | 100 |
+| dia jogado | 15 |
+| meta cumprida | 300 |
+| missões do dia: abrir o app · registrar partida · desbloquear conquista | 20 · 40 · 60 |
+
+Chegar ao nível `n` pede `50·n·(n−1)` pontos. Títulos: Novato (1), Explorador (5), Caçador (10), Veterano (20), Mestre (35) e Lenda (50). Jogos preenchidos à mão não pontuam. Os valores estão no começo de `src/progress.js`.
 
 Fora `/health`, `/privacidade`, `/auth/*` e `/reset`, tudo exige `Authorization: Bearer <token>`.
 

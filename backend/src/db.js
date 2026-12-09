@@ -64,6 +64,51 @@ CREATE TABLE IF NOT EXISTS play_days (
   title   text NOT NULL,
   PRIMARY KEY (user_id, day, store, title)
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS level_seen integer NOT NULL DEFAULT 0;
+CREATE TABLE IF NOT EXISTS quest_log (
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     date NOT NULL,
+  quest   text NOT NULL,
+  xp      integer NOT NULL,
+  PRIMARY KEY (user_id, day, quest)
+);
+CREATE TABLE IF NOT EXISTS goals (
+  id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id      integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  store        text NOT NULL,
+  title        text NOT NULL,
+  deadline     date NOT NULL,
+  completed_at timestamptz,
+  UNIQUE (user_id, store, title)
+);
+-- O que aparece no mural e na retrospectiva.
+CREATE TABLE IF NOT EXISTS events (
+  id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       text NOT NULL,
+  store      text NOT NULL DEFAULT '',
+  title      text NOT NULL DEFAULT '',
+  amount     integer NOT NULL DEFAULT 0,
+  day        date NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS events_user ON events (user_id, id);
+CREATE TABLE IF NOT EXISTS reactions (
+  event_id integer NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+  user_id  integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  reaction text NOT NULL,
+  PRIMARY KEY (event_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS notifications (
+  id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  type       text NOT NULL,
+  message    text NOT NULL,
+  dedupe     text,
+  read       boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (user_id, dedupe)
+);
 CREATE INDEX IF NOT EXISTS games_user_store ON games (user_id, store);
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash text PRIMARY KEY,

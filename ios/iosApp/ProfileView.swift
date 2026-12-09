@@ -44,6 +44,15 @@ struct ProfileView: View {
                 Button { choosing = true } label: { Label("Escolher personagem", systemImage: "face.smiling") }
                 PhotosPicker(selection: $item, matching: .images) { Label("Usar uma foto minha", systemImage: "photo") }
             }
+            Section {
+                if let progress = session.progress {
+                    NavigationLink { QuestsView() } label: { LevelRow(progress: progress) }
+                }
+                NavigationLink { NotificationsView() } label: {
+                    Label("Notificações", systemImage: "bell")
+                }
+                .badge(Int(session.progress?.unread ?? 0))
+            }
             Section("Dados") {
                 HStack {
                     Text("Nome")
@@ -99,6 +108,7 @@ struct ProfileView: View {
                 .disabled(!loaded || !changed)
         }
         .task { await load() }
+        .onAppear { Task { @MainActor in _ = await session.refreshProgress() } }
         .onChange(of: item) {
             guard let item else { return }
             Task { @MainActor in

@@ -1,6 +1,7 @@
 // Calendário de jogo, amigos e ranking. Registrado dentro das rotas com login (request.account).
 import { randomInt } from 'node:crypto';
 import { gameStatus } from './games.js';
+import { displayName, levelOf, notify, xpOf } from './progress.js';
 
 const TIME_ZONE = 'America/Sao_Paulo';
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' });
@@ -66,7 +67,7 @@ export function communityRoutes(app, { db }) {
   async function person(userId) {
     const { rows } = await db.query('SELECT id, name, nickname, avatar, photo FROM users WHERE id = $1', [userId]);
     const { id, name, nickname, avatar, photo } = rows[0];
-    return { id, name: nickname || name, avatar, photo: avatar === 'photo' ? photo : '' };
+    return { id, name: nickname || name, avatar, photo: avatar === 'photo' ? photo : '', level: levelOf(await xpOf(db, id)).level };
   }
 
   async function gamesOf(userId) {
@@ -105,12 +106,16 @@ export function communityRoutes(app, { db }) {
     if (!accepted.rows.length) {
       await db.query('INSERT INTO friendships (requester_id, addressee_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [account.id, other]);
     }
+    const sender = await displayName(db, account.id);
+    if (accepted.rows.length) await notify(db, other, 'FRIEND', `${sender} aceitou seu convite.`, `accepted:${account.id}:${dayOf(new Date())}`);
+    else await notify(db, other, 'FRIEND', `${sender} quer ser seu amigo.`, `invite:${account.id}:${dayOf(new Date())}`);
     return reply.code(201).send({ accepted: accepted.rows.length > 0 });
   });
 
   app.post('/friends/:id/accept', { schema: { params: idParam } }, async ({ account, params }, reply) => {
     const { rows } = await db.query('UPDATE friendships SET accepted = true WHERE requester_id = $1 AND addressee_id = $2 RETURNING 1', [params.id, account.id]);
     if (!rows.length) return reply.code(404).send({ error: 'Convite não encontrado.' });
+    await notify(db, params.id, 'FRIEND', `${await displayName(db, account.id)} aceitou seu convite.`, `accepted:${account.id}:${dayOf(new Date())}`);
     return reply.code(204).send();
   });
 

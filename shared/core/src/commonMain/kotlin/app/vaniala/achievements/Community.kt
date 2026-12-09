@@ -51,6 +51,7 @@ data class Friend(
     val avatar: String = "",
     val photo: String = "",
     val playing: PlayedGame? = null,
+    val level: Int = 1,
 ) {
     val playingText: String get() = playing?.let { "Jogando ${it.title} · ${it.store.shortTitle}" } ?: "Sem jogo recente"
 }
@@ -95,6 +96,7 @@ data class RankEntry(
     val name: String,
     val avatar: String = "",
     val photo: String = "",
+    val level: Int = 1,
     val achievements: Int = 0,
     val games: Int = 0,
     val completed: Int = 0,
@@ -109,6 +111,7 @@ data class RankEntry(
 
 /** O que dá para comparar no ranking. */
 enum class RankMetric(val title: String) {
+    LEVEL("Nível"),
     ACHIEVEMENTS("Conquistas"),
     COMPLETED("Jogos 100%"),
     PLATINUMS("Platinas"),
@@ -122,6 +125,7 @@ enum class RankMetric(val title: String) {
 
     /** null quando não há como saber (ex.: tempo de jogo sem PlayStation conectado). */
     fun value(entry: RankEntry): Int? = when (this) {
+        LEVEL -> entry.level
         ACHIEVEMENTS -> entry.achievements
         COMPLETED -> entry.completed
         PLATINUMS -> entry.platinums

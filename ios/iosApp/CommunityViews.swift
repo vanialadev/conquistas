@@ -8,6 +8,7 @@ struct FriendsView: View {
     @State private var metric = RankMetric.achievements
     @State private var friends: Friends?
     @State private var ranking: [RankEntry] = []
+    @State private var feed: [FeedItem] = []
     @State private var error: String?
 
     var body: some View {
@@ -15,11 +16,12 @@ struct FriendsView: View {
             Picker("Seção", selection: $tab) {
                 Text("Amigos").tag(0)
                 Text("Ranking").tag(1)
+                Text("Mural").tag(2)
             }
             .pickerStyle(.segmented)
             ErrorText(message: error)
             if friends == nil && error == nil { ProgressView().frame(maxWidth: .infinity) }
-            if tab == 0 { friendList } else { rankingList }
+            if tab == 0 { friendList } else if tab == 1 { rankingList } else { feedList }
         }
         .refreshable { await load() }
         .task { await load() }
@@ -76,6 +78,30 @@ struct FriendsView: View {
                                 Text(person.name).font(.headline)
                                 Hint(person.playingText)
                             }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var feedList: some View {
+        if feed.isEmpty { Note(text: "Quando você ou um amigo desbloquear algo, aparece aqui.") }
+        ForEach(feed, id: \.id) { item in
+            HStack(alignment: .top, spacing: 12) {
+                AvatarImage(avatar: item.person.avatar, photo: item.person.photo, size: 44)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(item.me ? "Você" : item.person.name).font(.headline)
+                    Hint("\(item.text) · \(item.date)")
+                    HStack(spacing: 8) {
+                        ForEach(item.reactions, id: \.reaction.name) { count in
+                            Button(count.count > 0 ? "\(count.reaction.emoji) \(count.count)" : count.reaction.emoji) {
+                                Task { @MainActor in await run { try await session.game.react(item: item, reaction: count.reaction) } }
+                            }
+                            .buttonStyle(.bordered)
+                            .tint(item.mine == count.reaction ? session.theme.palette.tint : .gray)
+                            .disabled(item.me)
                         }
                     }
                 }
@@ -142,8 +168,10 @@ struct FriendsView: View {
     @MainActor
     private func load() async {
         guard let result = try? await session.community.friends(),
-              let board = try? await session.community.ranking() else { return }
-        error = result.error ?? board.error
+              let board = try? await session.community.ranking(),
+              let news = try? await session.game.feed() else { return }
+        error = result.error ?? board.error ?? news.error
+        if news.error == nil { feed = news.items }
         if result.error == nil { friends = result.data }
         if board.error == nil { ranking = board.entries }
     }
@@ -164,6 +192,7 @@ struct FriendView: View {
             if let page {
                 VStack(spacing: 8) {
                     AvatarImage(avatar: page.person.avatar, photo: page.person.photo, size: 96)
+                    Text("Nível \(page.person.level)").font(.headline)
                     Hint(page.person.playingText)
                 }
                 .frame(maxWidth: .infinity)

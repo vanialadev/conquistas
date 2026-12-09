@@ -32,12 +32,18 @@ struct HomeView: View {
             if loading && session.connections.isEmpty { ProgressView().frame(maxWidth: .infinity) }
             ErrorText(message: error)
             if error != nil && session.connections.isEmpty { MainButton(title: "Tentar de novo") { await load() } }
+            if let progress = session.progress {
+                NavigationLink { QuestsView() } label: { LevelRow(progress: progress) }
+            }
             if session.connections.contains(where: { $0.connected }) {
                 HStack {
                     Stat(value: "\(session.connections.reduce(0) { $0 + Int($1.achievements) })", name: "conquistas")
                     Stat(value: "\(Library.shared.completed(games: session.library))", name: "jogos 100%")
                 }
             }
+            NavigationLink { GoalsView() } label: { Label("Metas de platina", systemImage: "target") }
+            NavigationLink { SuggestionsView() } label: { Label("O que jogar agora?", systemImage: "gamecontroller") }
+            NavigationLink { RecapView() } label: { Label("Retrospectiva", systemImage: "chart.bar") }
             NavigationLink { CalendarView() } label: { Label("Calendário", systemImage: "calendar") }
             if !playing.isEmpty {
                 Section("Continuar jogando") {
@@ -80,6 +86,7 @@ struct HomeView: View {
     private func load() async {
         loading = true
         error = await session.refresh()
+        if error == nil { error = await session.refreshProgress() }
         loading = false
     }
 }

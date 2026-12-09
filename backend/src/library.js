@@ -1,5 +1,6 @@
 import { communityRoutes, recordPlay } from './community.js';
 import { groupLibrary, titleKey } from './games.js';
+import { recordSync, progressRoutes, refreshProgress } from './progress.js';
 import { parseTrophyNx, ProviderError } from './providers.js';
 import { ONLINE_STORES, STORES } from './stores.js';
 
@@ -58,8 +59,11 @@ export async function libraryRoutes(app, { db, vault, providers }) {
         game.externalId ?? '', game.service ?? '', game.image ?? '', game.lastPlayed ?? null]);
 
   /** Troca os jogos sincronizados de uma loja, mantendo os preenchidos à mão. */
-  const replaceGames = (userId, store, games, credential, username = '') =>
-    db.tx(async (tx) => {
+  const replaceGames = async (userId, store, games, credential, username = '') => {
+    await db.tx(async (tx) => {
+      const { rows: before } = await tx.query(
+        'SELECT title, external_id, unlocked, total FROM games WHERE user_id = $1 AND store = $2 AND NOT manual', [userId, store]);
+      await recordSync(tx, userId, store, before, games);
       await saveConnection(tx, userId, store, credential, username);
       await tx.query('DELETE FROM games WHERE user_id = $1 AND store = $2 AND NOT manual', [userId, store]);
       for (const game of games) {
@@ -70,6 +74,8 @@ export async function libraryRoutes(app, { db, vault, providers }) {
       for (const session of games.sessions ?? []) await recordPlay(tx, userId, store, session.title, session.lastPlayed);
       await tx.query('UPDATE connections SET play_minutes = $3 WHERE user_id = $1 AND store = $2', [userId, store, games.playMinutes ?? null]);
     });
+    await refreshProgress(db, userId);
+  };
 
   // 422 e não 401: erro na chave da loja não pode derrubar o login no app.
   app.setErrorHandler((error, request, reply) => {
@@ -148,6 +154,8 @@ export async function libraryRoutes(app, { db, vault, providers }) {
       await tx.query('DELETE FROM games WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM game_marks WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM play_days WHERE user_id = $1 AND store = $2', [account.id, store]);
+      await tx.query('DELETE FROM events WHERE user_id = $1 AND store = $2', [account.id, store]);
+      await tx.query('DELETE FROM goals WHERE user_id = $1 AND store = $2 AND completed_at IS NULL', [account.id, store]);
     });
     return reply.code(204).send();
   });
@@ -273,4 +281,5 @@ export async function libraryRoutes(app, { db, vault, providers }) {
   });
 
   communityRoutes(app, { db });
+  progressRoutes(app, { db });
 }

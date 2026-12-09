@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -36,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.vaniala.achievements.FeedResult
 import app.vaniala.achievements.FriendPageResult
 import app.vaniala.achievements.FriendsResult
 import app.vaniala.achievements.RankMetric
@@ -50,18 +52,20 @@ fun FriendsScreen(session: Session, onFriend: (Int) -> Unit) {
     var metric by rememberSaveable { mutableStateOf(RankMetric.ACHIEVEMENTS) }
     var friends by remember { mutableStateOf<FriendsResult?>(null) }
     var ranking by remember { mutableStateOf<RankingResult?>(null) }
+    var feed by remember { mutableStateOf<FeedResult?>(null) }
     val action = rememberAction()
     val context = LocalContext.current
     suspend fun reload(): String? {
         friends = session.community.friends()
         ranking = session.community.ranking()
-        return friends?.error ?: ranking?.error
+        feed = session.game.feed()
+        return friends?.error ?: ranking?.error ?: feed?.error
     }
     val load = { action.run { reload() } }
     LaunchedEffect(Unit) { load() }
     Screen("Amigos", refreshing = action.busy, onRefresh = load) {
         TabRow(tab) {
-            listOf("Amigos", "Ranking").forEachIndexed { index, title -> Tab(tab == index, { tab = index }, text = { Text(title) }) }
+            listOf("Amigos", "Ranking", "Mural").forEachIndexed { index, title -> Tab(tab == index, { tab = index }, text = { Text(title) }) }
         }
         ErrorText(action.error)
         if (friends == null && action.busy) CircularProgressIndicator()
@@ -97,6 +101,26 @@ fun FriendsScreen(session: Session, onFriend: (Int) -> Unit) {
             if (data.friends.isEmpty()) Note("Você ainda não tem amigos aqui. Envie seu código!")
             data.friends.forEach { person ->
                 Item(person.name, { AvatarImage(person.avatar, person.photo, 44.dp) }, { onFriend(person.id) }) { Hint(person.playingText) }
+            }
+        } else if (tab == 2) {
+            val items = feed?.items.orEmpty()
+            if (feed != null && feed?.error == null && items.isEmpty()) Note("Quando você ou um amigo desbloquear algo, aparece aqui.")
+            items.forEach { item ->
+                Item(if (item.me) "Você" else item.person.name, { AvatarImage(item.person.avatar, item.person.photo, 44.dp) }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Hint("${item.text} · ${item.date}")
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            item.reactions.forEach { (reaction, count) ->
+                                FilterChip(
+                                    selected = item.mine == reaction,
+                                    enabled = !item.me,
+                                    onClick = { action.run { session.game.react(item, reaction) ?: reload() } },
+                                    label = { Text(if (count > 0) "${reaction.emoji} $count" else reaction.emoji) },
+                                )
+                            }
+                        }
+                    }
+                }
             }
         } else {
             Chips(RankMetric.entries, metric, { it.title }) { metric = it }
@@ -150,6 +174,7 @@ fun FriendScreen(session: Session, friendId: Int, onBack: () -> Unit) {
         if (page == null) return@Screen
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             AvatarImage(page.person.avatar, page.person.photo, 96.dp)
+            Text("Nível ${page.person.level}", style = MaterialTheme.typography.titleMedium)
             Hint(page.person.playingText)
         }
         val stats = page.stats

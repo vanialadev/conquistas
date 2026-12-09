@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.vaniala.achievements.AchievementsResult
 import app.vaniala.achievements.GameStatus
+import app.vaniala.achievements.GoalPeriod
 import app.vaniala.achievements.Library
 import app.vaniala.achievements.StatusChoice
 import app.vaniala.achievements.Store
@@ -133,6 +134,16 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit) {
         var marked by rememberSaveable(selected) { mutableStateOf(false) }
         MainButton(if (marked) "Marcado no calendário" else "Joguei hoje", enabled = !marked && !action.busy) {
             action.run(onSuccess = { marked = true }) { session.community.markPlayed(copy.id) }
+        }
+        if (copy.total > 0 && copy.status != GameStatus.COMPLETE) {
+            var period by rememberSaveable { mutableStateOf(GoalPeriod.MONTH) }
+            var created by rememberSaveable(selected) { mutableStateOf<GoalPeriod?>(null) }
+            Hint("Meta: completar em")
+            Chips(GoalPeriod.entries, period, { it.title }) { period = it }
+            MainButton(if (created == period) "Meta salva" else "Criar meta", enabled = created != period && !action.busy) {
+                val chosen = period
+                action.run(onSuccess = { created = chosen }) { session.game.addGoal(copy.id, chosen) }
+            }
         }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             Tab.entries.forEachIndexed { index, option ->

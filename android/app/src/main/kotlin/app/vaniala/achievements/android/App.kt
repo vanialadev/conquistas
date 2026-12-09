@@ -124,11 +124,24 @@ private fun MainNav(session: Session) {
                     onGame = ::openGame,
                     onWishlist = { nav.navigate("wishlist") },
                     onCalendar = { nav.navigate("calendar") },
+                    go = { nav.navigate(it) },
                 )
             }
             composable("search") { SearchScreen(session, ::openGame) }
             composable("achievements") { AchievementsScreen(session, ::openGame) }
-            composable("profile") { ProfileScreen(session, onWishlist = { nav.navigate("wishlist") }) }
+            composable("profile") {
+                ProfileScreen(
+                    session,
+                    onWishlist = { nav.navigate("wishlist") },
+                    onNotifications = { nav.navigate("notifications") },
+                    onQuests = { nav.navigate("quests") },
+                )
+            }
+            composable("notifications") { NotificationsScreen(session, back) }
+            composable("quests") { QuestsScreen(session, back) }
+            composable("goals") { GoalsScreen(session, back) { nav.navigate("suggestions") } }
+            composable("suggestions") { SuggestionsScreen(session, back, ::openGame) }
+            composable("recap") { RecapScreen(session, back) }
             composable("wishlist") { WishlistScreen(session, back) }
             composable("calendar") { CalendarScreen(session, back) }
             composable("friends") { FriendsScreen(session) { nav.navigate("friend/$it") } }
