@@ -135,6 +135,42 @@ CREATE TABLE IF NOT EXISTS friend_mutes (
   PRIMARY KEY (user_id, friend_id)
 );
 CREATE INDEX IF NOT EXISTS games_user_store ON games (user_id, store);
+-- Marcações feitas à mão (curadoria) e sugeridas pela comunidade: conquistas perdíveis e de multiplayer.
+-- game_key é o título normalizado, então vale em todas as lojas. Sugestão só aparece depois de PUBLISHED.
+CREATE TABLE IF NOT EXISTS curated_flags (
+  id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  game_key        text NOT NULL,
+  game_title      text NOT NULL,
+  kind            text NOT NULL,
+  achievement     text NOT NULL,
+  achievement_key text NOT NULL,
+  note            text NOT NULL DEFAULT '',
+  source          text NOT NULL DEFAULT '',
+  status          text NOT NULL DEFAULT 'PENDING',
+  suggested_by    integer REFERENCES users(id) ON DELETE SET NULL,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (game_key, kind, achievement_key)
+);
+CREATE INDEX IF NOT EXISTS curated_flags_game ON curated_flags (game_key, status);
+-- Primeira e última conquista de jogos 100%, para a mediana de tempo. Uma linha por pessoa e jogo.
+CREATE TABLE IF NOT EXISTS completion_times (
+  user_id  integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game_key text NOT NULL,
+  minutes  integer NOT NULL,
+  PRIMARY KEY (user_id, game_key)
+);
+CREATE INDEX IF NOT EXISTS completion_times_game ON completion_times (game_key);
+-- Diário por jogo. Privado por padrão; visibility fica pronto para uma fase futura.
+CREATE TABLE IF NOT EXISTS reviews (
+  user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  game_key   text NOT NULL,
+  title      text NOT NULL,
+  stars      integer NOT NULL CHECK (stars BETWEEN 0 AND 5),
+  comment    text NOT NULL DEFAULT '',
+  visibility text NOT NULL DEFAULT 'PRIVATE',
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, game_key)
+);
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash text PRIMARY KEY,
   user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,

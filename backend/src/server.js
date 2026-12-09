@@ -1,4 +1,5 @@
 import { buildApp } from './app.js';
+import { seedFlags } from './admin.js';
 import { openDb } from './db.js';
 import { createMailer } from './mailer.js';
 import { createFirebase } from './firebase.js';
@@ -9,7 +10,9 @@ const production = env.NODE_ENV === 'production';
 if (production && !env.DATABASE_URL) throw new Error('Defina DATABASE_URL em produção.');
 
 const db = await openDb({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './.data' });
+await seedFlags(db);
 const app = await buildApp({
+  adminToken: env.ADMIN_TOKEN,
   db,
   providers: createProviders({ steamKey: env.STEAM_API_KEY }),
   firebase: await createFirebase({ serviceAccount: env.FIREBASE_SERVICE_ACCOUNT }),

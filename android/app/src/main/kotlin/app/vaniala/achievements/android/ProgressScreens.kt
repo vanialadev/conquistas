@@ -161,6 +161,18 @@ fun RecapScreen(session: Session, onBack: () -> Unit) {
             }
         }
         MainButton("Compartilhar cartão") { shareCard(context, title, recap.lines) }
+        if (recap.played.isNotEmpty()) {
+            Text("O que você jogou e o que achou", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+            recap.played.forEach { game ->
+                Item(game.title, { Text("🎮") }) {
+                    Column {
+                        Hint(if (game.days == 1) "1 dia jogado" else "${game.days} dias jogados")
+                        game.stars?.let { Text(app.vaniala.achievements.Stars.text(it), color = MaterialTheme.colorScheme.primary) }
+                        if (game.comment.isNotEmpty()) Text(game.comment)
+                    }
+                }
+            }
+        }
         Note("Conquistas novas e jogos completados contam a partir das sincronizações feitas depois desta atualização.")
     }
 }

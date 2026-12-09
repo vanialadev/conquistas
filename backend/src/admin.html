@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin · Conquistas</title>
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 880px; padding: 16px; background: #0f1115; color: #e8eaf0; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin-top: 28px; }
+  input, select, button, textarea { font: inherit; padding: 8px 10px; border-radius: 8px; border: 1px solid #3a3f4b; background: #181b22; color: inherit; }
+  button { cursor: pointer; background: #2b6df0; border-color: #2b6df0; }
+  button.ghost { background: transparent; border-color: #3a3f4b; }
+  button.danger { background: #c0392b; border-color: #c0392b; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
+  .row > input, .row > select { flex: 1 1 180px; }
+  .card { border: 1px solid #2a2f3a; border-radius: 12px; padding: 12px; margin: 10px 0; background: #14171d; }
+  .meta { color: #9aa3b5; font-size: 13px; } .tag { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: #2a2f3a; }
+  #msg { color: #f5b942; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>Curadoria de conquistas</h1>
+<div class="row">
+  <input id="token" type="password" placeholder="Chave de admin" autocomplete="off">
+  <button id="enter">Entrar</button>
+</div>
+<div id="msg"></div>
+<div id="app" hidden>
+  <div class="row">
+    <button class="ghost" data-status="PENDING">Pendentes</button>
+    <button class="ghost" data-status="PUBLISHED">Publicadas</button>
+    <button class="ghost" data-status="REJECTED">Recusadas</button>
+  </div>
+  <div id="list"></div>
+  <h2>Adicionar marcação</h2>
+  <div class="card">
+    <div class="row">
+      <input id="game" placeholder="Jogo" maxlength="120">
+      <select id="kind"><option value="MISSABLE">Perdível</option><option value="MULTIPLAYER">Multiplayer</option></select>
+    </div>
+    <div class="row"><input id="achievement" placeholder="Nome exato da conquista" maxlength="150"></div>
+    <div class="row"><input id="note" placeholder="Ponto sem retorno / o que exige" maxlength="200"></div>
+    <div class="row"><input id="source" placeholder="Fonte (guia, wiki, link)" maxlength="200"></div>
+    <button id="add">Publicar</button>
+  </div>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let status = 'PENDING';
+const say = (text) => { $('msg').textContent = text || ''; };
+async function api(method, path, body) {
+  const response = await fetch(path, {
+    method,
+    headers: { 'x-admin-token': sessionStorage.getItem('adminToken') || '', ...(body ? { 'content-type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (response.status === 401) { $('app').hidden = true; throw new Error('Chave inválida.'); }
+  if (!response.ok) throw new Error((await response.json().catch(() => ({}))).error || 'Erro ' + response.status);
+  return response.status === 204 ? null : response.json();
+}
+const el = (tag, text, cls) => { const node = document.createElement(tag); if (text) node.textContent = text; if (cls) node.className = cls; return node; };
+async function load() {
+  say('');
+  const items = await api('GET', '/admin/api/flags?status=' + status);
+  $('app').hidden = false;
+  const list = $('list'); list.replaceChildren();
+  if (!items.length) list.append(el('p', 'Nada por aqui.', 'meta'));
+  for (const item of items) {
+    const card = el('div', '', 'card');
+    card.append(el('strong', item.game + ' · ' + item.achievement), el('span', ' ' + (item.kind === 'MISSABLE' ? 'Perdível' : 'Multiplayer'), 'tag'));
+    card.append(el('div', item.note || '(sem ponto informado)'));
+    card.append(el('div', 'Fonte: ' + item.source + (item.suggestedBy ? ' · sugerido por ' + item.suggestedBy : ''), 'meta'));
+    const row = el('div', '', 'row');
+    const act = (label, cls, fn) => { const b = el('button', label, cls); b.onclick = () => fn().then(load).catch((e) => say(e.message)); row.append(b); };
+    if (item.status !== 'PUBLISHED') act('Publicar', '', () => api('PATCH', '/admin/api/flags/' + item.id, { status: 'PUBLISHED' }));
+    if (item.status !== 'REJECTED') act('Recusar', 'ghost', () => api('PATCH', '/admin/api/flags/' + item.id, { status: 'REJECTED' }));
+    act('Apagar', 'danger', () => confirm('Apagar de vez?') ? api('DELETE', '/admin/api/flags/' + item.id) : Promise.resolve());
+    card.append(row); list.append(card);
+  }
+}
+$('enter').onclick = () => { sessionStorage.setItem('adminToken', $('token').value); $('token').value = ''; load().catch((e) => say(e.message)); };
+for (const button of document.querySelectorAll('[data-status]')) button.onclick = () => { status = button.dataset.status; load().catch((e) => say(e.message)); };
+$('add').onclick = () => api('POST', '/admin/api/flags', {
+  game: $('game').value, kind: $('kind').value, achievement: $('achievement').value, note: $('note').value, source: $('source').value,
+}).then(() => { for (const id of ['game', 'achievement', 'note', 'source']) $(id).value = ''; say('Publicado.'); status = 'PUBLISHED'; return load(); }).catch((e) => say(e.message));
+if (sessionStorage.getItem('adminToken')) load().catch((e) => say(e.message));
+</script>
+</body>
+</html>

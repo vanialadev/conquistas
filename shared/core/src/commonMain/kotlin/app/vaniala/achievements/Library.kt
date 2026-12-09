@@ -50,6 +50,8 @@ data class Achievement(
     val image: String = "",
     val points: Int? = null,
     val trophy: String = "",
+    val missable: Boolean = false,
+    val multiplayer: Boolean = false,
 ) {
     /** Menos de 5% dos jogadores têm. */
     val ultraRare: Boolean get() = rarity != null && rarity < 5.0
@@ -76,7 +78,13 @@ private fun shortDate(iso: String): String {
 }
 
 @Serializable
-data class AchievementList(val items: List<Achievement> = emptyList(), val note: String? = null)
+data class AchievementList(
+    val items: List<Achievement> = emptyList(),
+    val note: String? = null,
+    /** Perdíveis que a pessoa ainda não tem (todas, quando não dá para ver a lista). */
+    val alerts: List<Flagged> = emptyList(),
+    val multiplayer: List<Flagged> = emptyList(),
+)
 
 @Serializable
 data class Wish(val id: Int, val store: Store, val title: String, val image: String = "")

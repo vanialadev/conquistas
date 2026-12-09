@@ -13,6 +13,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.contentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
 import kotlin.coroutines.cancellation.CancellationException
@@ -63,6 +64,15 @@ data class ReactionRequest(val reaction: String)
 
 @Serializable
 data class NotifyRequest(val on: Boolean)
+
+@Serializable
+data class ReviewRequest(val stars: Int, val comment: String = "")
+
+@Serializable
+data class SuggestRequest(val gameId: Int, val kind: String, val achievement: String, val note: String = "", val source: String)
+
+@Serializable
+data class InviteRequest(val friendId: Int, val achievement: String)
 
 @Serializable
 private data class ErrorBody(val error: String)
@@ -150,6 +160,15 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
     suspend fun evolution(): List<ScoreSeries> = send(HttpMethod.Get, "/evolution").body()
     suspend fun comparableFriends(gameId: Int): List<ComparedFriend> = send(HttpMethod.Get, "/games/$gameId/compare").body()
     suspend fun compare(gameId: Int, friendId: Int): Comparison = send(HttpMethod.Get, "/games/$gameId/compare/$friendId").body()
+    suspend fun insights(gameId: Int): GameInsights = send(HttpMethod.Get, "/games/$gameId/insights").body()
+    suspend fun quick(hours: Int?): QuickList = send(HttpMethod.Get, if (hours == null) "/quick" else "/quick?hours=$hours").body()
+    suspend fun partners(gameId: Int, achievement: String): Partners =
+        send(HttpMethod.Get, "/games/$gameId/partners?achievement=${achievement.encodeURLParameter()}").body()
+    suspend fun invitePartner(gameId: Int, request: InviteRequest) { send(HttpMethod.Post, "/games/$gameId/partners/invite", request) }
+    suspend fun suggestFlag(request: SuggestRequest) { send(HttpMethod.Post, "/flags/suggest", request) }
+    suspend fun saveReview(gameId: Int, request: ReviewRequest) { send(HttpMethod.Put, "/games/$gameId/review", request) }
+    suspend fun removeReview(gameId: Int) { send(HttpMethod.Delete, "/games/$gameId/review") }
+    suspend fun diary(): List<DiaryEntry> = send(HttpMethod.Get, "/diary").body()
     suspend fun setFriendNotify(friendId: Int, on: Boolean) { send(HttpMethod.Put, "/friends/$friendId/notify", NotifyRequest(on)) }
 
     private fun signIn(new: Session): User {

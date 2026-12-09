@@ -151,6 +151,7 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit, onCompare: (In
             }
         }
         MainButton("Comparar com um amigo") { onCompare(copy.id) }
+        GameExtras(session, selected, loaded)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             Tab.entries.forEachIndexed { index, option ->
                 SegmentedButton(tab == option, { tab = option }, SegmentedButtonDefaults.itemShape(index, Tab.entries.size)) {
@@ -177,6 +178,8 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit, onCompare: (In
             ) {
                 Column {
                     if (achievement.ultraRare) Tag("💎 Ultra rara")
+                    if (achievement.missable) Tag("⚠️ Pode ficar perdida")
+                    if (achievement.multiplayer) Tag("👥 Multiplayer")
                     if (achievement.description.isNotEmpty()) Hint(achievement.description)
                     Hint(listOf(achievement.reward(copy.store), achievement.details).filter { it.isNotEmpty() }.joinToString(" · "))
                 }

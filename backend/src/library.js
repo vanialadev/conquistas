@@ -1,4 +1,5 @@
 import { communityRoutes, recordPlay } from './community.js';
+import { captureCompletions, flagExtras, insightRoutes, recordCompletion } from './insights.js';
 import { pushRoutes } from './push.js';
 import { groupLibrary, scoreText, titleKey } from './games.js';
 import { displayName, recordSync, progressRoutes, refreshProgress, snapshot } from './progress.js';
@@ -84,6 +85,7 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     });
     await snapshot(db, userId, store);
     await refreshProgress(db, userId);
+    await captureCompletions(db, providers, userId, store, games, { credential, username });
   };
 
   // 422 e não 401: erro na chave da loja não pode derrubar o login no app.
@@ -203,7 +205,7 @@ export async function libraryRoutes(app, { db, vault, providers }) {
   const idParam = { type: 'object', properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } } };
 
   async function ownGame(userId, id) {
-    const { rows } = await db.query('SELECT store, title, external_id, service FROM games WHERE id = $1 AND user_id = $2', [id, userId]);
+    const { rows } = await db.query('SELECT store, title, external_id, service, unlocked, total FROM games WHERE id = $1 AND user_id = $2', [id, userId]);
     return rows[0];
   }
 
@@ -243,14 +245,19 @@ export async function libraryRoutes(app, { db, vault, providers }) {
   app.get('/games/:id/achievements', { config: limited, schema: { params: idParam } }, async ({ account, params }, reply) => {
     const found = await ownGame(account.id, params.id);
     if (!found) return reply.code(404).send({ error: 'Jogo não encontrado. Atualize a biblioteca.' });
-    if (found.store === 'NINTENDO') return { items: [], note: 'O TrophyNX informa só a contagem, não a lista de conquistas.' };
+    const without = async (note) => {
+      const { alerts, multiplayer } = await flagExtras(db, found.title, null);
+      return { items: [], note, alerts, multiplayer };
+    };
+    if (found.store === 'NINTENDO') return without('O TrophyNX informa só a contagem, não a lista de conquistas.');
     const { rows } = await db.query('SELECT credential_enc, username FROM connections WHERE user_id = $1 AND store = $2', [account.id, found.store]);
-    if (!rows.length || !found.external_id) return { items: [], note: 'Atualize essa conta para carregar as conquistas.' };
+    if (!rows.length || !found.external_id) return without('Atualize essa conta para carregar as conquistas.');
     const login = { credential: vault.decrypt(rows[0].credential_enc), username: rows[0].username };
     const items = await providers.achievements[found.store](login, { externalId: found.external_id, service: found.service });
     // As datas de desbloqueio também contam como dias jogados no calendário.
     for (const item of items) await recordPlay(db, account.id, found.store, found.title, item.unlockedAt);
-    return { items, note: null };
+    if (found.total > 0 && found.unlocked >= found.total) await recordCompletion(db, account.id, found.title, items);
+    return { ...(await flagExtras(db, found.title, items)), note: null };
   });
 
   // Comparar um jogo com amigos que o têm na mesma loja.
@@ -355,6 +362,7 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     return rows;
   });
 
+  insightRoutes(app, { db, ownGame, friendsWith, listFor, entry });
   communityRoutes(app, { db });
   progressRoutes(app, { db });
   pushRoutes(app, { db });
