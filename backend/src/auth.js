@@ -7,7 +7,7 @@ const password = { type: 'string', minLength: 8, maxLength: 200 };
 const body = (properties) => ({ body: { type: 'object', required: Object.keys(properties), properties } });
 const normalize = (value) => value.trim().toLowerCase();
 
-export async function authRoutes(app, { db, mailer, appUrl, authLimit }) {
+export async function authRoutes(app, { db, mailer, appUrl, authLimit, firebase = { enabled: false } }) {
   const limited = (schema) => ({ schema, config: { rateLimit: { max: authLimit, timeWindow: '1 minute' } } });
   const session = (user) => ({
     name: user.name,
@@ -26,6 +26,27 @@ export async function authRoutes(app, { db, mailer, appUrl, authLimit }) {
     );
     if (!rows.length) return reply.code(409).send({ error: 'Já existe uma conta com esse e-mail.' });
     return reply.code(201).send(session(rows[0]));
+  });
+
+  // Entrar com Google ou Apple: o app manda o idToken do Firebase e o servidor confere.
+  app.post('/auth/social', limited(body({ idToken: { type: 'string', minLength: 20, maxLength: 4096 } })), async (request, reply) => {
+    if (!firebase.enabled) return reply.code(503).send({ error: 'Entrar com Google ou Apple ainda não está ativo.' });
+    let identity;
+    try {
+      identity = await firebase.verifyIdToken(request.body.idToken);
+    } catch {
+      return reply.code(401).send({ error: 'Não deu para confirmar o login. Tente de novo.' });
+    }
+    const found = await db.query('SELECT * FROM users WHERE firebase_uid = $1', [identity.uid]);
+    if (found.rows.length) return session(found.rows[0]);
+    if (!identity.email || !identity.verified) return reply.code(400).send({ error: 'Essa conta não tem um e-mail confirmado.' });
+    // Não juntamos com uma conta de senha que já existe: o e-mail dela nunca foi confirmado, então qualquer um poderia ter criado.
+    const created = await db.query(
+      `INSERT INTO users (name, email, password_hash, firebase_uid) VALUES ($1, $2, $3, $4)
+       ON CONFLICT (email) DO NOTHING RETURNING *`,
+      [(identity.name || identity.email.split('@')[0]).trim().slice(0, 80), normalize(identity.email), await hashPassword(randomBytes(24).toString('hex')), identity.uid]);
+    if (!created.rows.length) return reply.code(409).send({ error: 'Já existe uma conta com esse e-mail. Entre com a senha dela.' });
+    return reply.code(201).send(session(created.rows[0]));
   });
 
   app.post('/auth/login', limited(body({ email, password })), async (request, reply) => {

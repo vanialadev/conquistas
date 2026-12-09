@@ -1,3 +1,4 @@
+import GoogleSignIn
 import SwiftUI
 import Shared
 
@@ -119,13 +120,18 @@ final class Session: ObservableObject {
     }
 
     func logout() {
-        auth.logout()
-        signedOut()
+        // Antes de sair, avisa o servidor para parar de mandar push a este aparelho.
+        Task { @MainActor in
+            await FirebaseSupport.unregister()
+            auth.logout()
+            signedOut()
+        }
     }
 }
 
 @main
 struct ConquistasApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var session = Session()
     @Environment(\.scenePhase) private var scenePhase
 
@@ -146,6 +152,8 @@ struct ConquistasApp: App {
             .environmentObject(session)
             .environmentObject(session.premium)
             .task { startAds() }
+            .task(id: session.user?.email) { await FirebaseSupport.sendToken() }
+            .onOpenURL { GIDSignIn.sharedInstance.handle($0) }
             .tint(session.theme.palette.tint)
             .onAppear { session.appearance.apply() }
             .onChange(of: scenePhase) {

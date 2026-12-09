@@ -36,6 +36,8 @@ import app.vaniala.achievements.Store
 
 @Composable
 fun App(session: Session) {
+    // Registra o aparelho para push sempre que alguém entra (senha, digital ou Google).
+    androidx.compose.runtime.LaunchedEffect(session.user) { if (session.user != null) session.registerPush() }
     val isDark = when (session.darkMode) {
         DarkMode.SYSTEM -> isSystemInDarkTheme()
         DarkMode.LIGHT -> false

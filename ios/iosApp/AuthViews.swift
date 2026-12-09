@@ -25,6 +25,7 @@ struct LoginView: View {
                 if result?.user != nil { session.remember(email: email, password: password) }
                 session.user = result?.user
             }
+            SocialButtons()
             Section {
                 NavigationLink("Esqueci a senha") { ForgotView() }
                 NavigationLink("Criar conta") { RegisterView() }

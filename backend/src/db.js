@@ -109,6 +109,15 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, dedupe)
 );
+-- Login com Google/Apple (via Firebase) e aparelhos para push.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS firebase_uid text UNIQUE;
+CREATE TABLE IF NOT EXISTS devices (
+  token      text PRIMARY KEY,
+  user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  platform   text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS devices_user ON devices (user_id);
 -- Pontuação própria de cada loja (Gamerscore, troféus, pontos), em JSON.
 ALTER TABLE connections ADD COLUMN IF NOT EXISTS score text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS score_history (

@@ -1,4 +1,5 @@
 import { communityRoutes, recordPlay } from './community.js';
+import { pushRoutes } from './push.js';
 import { groupLibrary, scoreText, titleKey } from './games.js';
 import { displayName, recordSync, progressRoutes, refreshProgress, snapshot } from './progress.js';
 import { parseTrophyNx, ProviderError } from './providers.js';
@@ -356,4 +357,5 @@ export async function libraryRoutes(app, { db, vault, providers }) {
 
   communityRoutes(app, { db });
   progressRoutes(app, { db });
+  pushRoutes(app, { db });
 }

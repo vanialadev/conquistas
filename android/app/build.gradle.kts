@@ -4,6 +4,9 @@ plugins {
     kotlin("plugin.compose")
 }
 
+// Firebase só liga quando o google-services.json (do seu projeto no Firebase) está em android/app.
+if (file("google-services.json").exists()) apply(plugin = "com.google.gms.google-services")
+
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 android {
@@ -51,6 +54,13 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.android.billingclient:billing-ktx:7.1.1")
     implementation("com.google.android.gms:play-services-ads:23.6.0")
+    implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-auth")
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.9.0")
     // O biometric traz um fragment antigo, que quebra o seletor de fotos.
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.navigation:navigation-compose:2.8.5")

@@ -34,6 +34,8 @@ npm test
 | `GET /notifications` · `POST /notifications/read` | central de notificações |
 | `GET /feed` · `PUT /feed/:id/reaction` `{reaction}` | mural dos amigos (`TROPHY`, `FIRE`, `CLAP` ou vazio) |
 | `GET /recap?period=AAAA-MM` ou `AAAA` | retrospectiva |
+| `POST /auth/social` `{idToken}` | entra (ou cria a conta) com o login Google/Apple do Firebase; precisa de `FIREBASE_SERVICE_ACCOUNT` |
+| `PUT /devices` `{token, platform}` · `DELETE /devices` `{token}` | registra/remove o aparelho para push |
 | `POST /connections/STEAM` `{credential: link ou ID do perfil}` | conecta a Steam; precisa de `STEAM_API_KEY` no servidor |
 | `GET /suggestions` | o que jogar agora (mais perto de 100%) |
 | `GET /evolution` | histórico diário de cada loja, para o gráfico |
@@ -59,7 +61,8 @@ Fora `/health`, `/privacidade`, `/auth/*` e `/reset`, tudo exige `Authorization:
 
 1. Neon: crie um projeto e copie a connection string.
 2. Brevo: confirme um remetente e gere uma chave SMTP.
-3. Render: New > Blueprint, aponte para o repositório (`render.yaml` na raiz) e preencha `DATABASE_URL`, `SMTP_URL` e `MAIL_FROM`.
+3. Opcional: `STEAM_API_KEY` (Steam) e `FIREBASE_SERVICE_ACCOUNT` (push e login Google/Apple). Este último é o JSON da chave de serviço do Firebase, puro ou em base64 (`base64 -i chave.json | pbcopy`).
+4. Render: New > Blueprint, aponte para o repositório (`render.yaml` na raiz) e preencha `DATABASE_URL`, `SMTP_URL` e `MAIL_FROM`.
 4. No app, use o endereço `https://....onrender.com`:
    - Android: `./gradlew :app:assembleDebug -PapiUrl=https://....onrender.com`
    - iOS: ajuste `API_URL` nos Build Settings.

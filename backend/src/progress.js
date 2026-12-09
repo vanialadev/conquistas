@@ -39,9 +39,16 @@ export async function displayName(db, userId) {
 }
 
 /** Com `dedupe`, a mesma notificação não é repetida. */
+let pusher = null;
+/** Liga o envio de push (ou desliga, com null). Chamado pelo buildApp. */
+export const setPusher = (send) => { pusher = send; };
+
 export async function notify(db, userId, type, message, dedupe = null) {
-  await db.query('INSERT INTO notifications (user_id, type, message, dedupe) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, dedupe) DO NOTHING',
+  const { rows } = await db.query(
+    'INSERT INTO notifications (user_id, type, message, dedupe) VALUES ($1, $2, $3, $4) ON CONFLICT (user_id, dedupe) DO NOTHING RETURNING id',
     [userId, type, message, dedupe]);
+  // Só notificações novas viram push; sem esperar, para não atrasar quem chamou.
+  if (rows.length && pusher) void pusher(userId, message);
 }
 
 const addEvent = (db, userId, type, { store = '', title = '', amount = 0 } = {}) =>

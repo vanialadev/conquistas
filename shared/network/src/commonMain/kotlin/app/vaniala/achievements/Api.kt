@@ -32,6 +32,12 @@ data class Session(val name: String, val email: String, val token: String)
 data class AuthRequest(val email: String, val password: String = "", val name: String = "")
 
 @Serializable
+data class SocialRequest(val idToken: String)
+
+@Serializable
+data class DeviceRequest(val token: String, val platform: String = "")
+
+@Serializable
 data class ConnectRequest(val credential: String, val username: String = "")
 
 @Serializable
@@ -90,6 +96,9 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
 
     suspend fun register(request: AuthRequest): User = signIn(send(HttpMethod.Post, "/auth/register", request).body())
     suspend fun login(request: AuthRequest): User = signIn(send(HttpMethod.Post, "/auth/login", request).body())
+    suspend fun loginSocial(idToken: String): User = signIn(send(HttpMethod.Post, "/auth/social", SocialRequest(idToken)).body())
+    suspend fun registerDevice(token: String, platform: String) { send(HttpMethod.Put, "/devices", DeviceRequest(token, platform)) }
+    suspend fun unregisterDevice(token: String) { send(HttpMethod.Delete, "/devices", DeviceRequest(token)) }
     suspend fun forgotPassword(email: String) { send(HttpMethod.Post, "/auth/forgot", AuthRequest(email)) }
     suspend fun deleteAccount() {
         send(HttpMethod.Delete, "/me")

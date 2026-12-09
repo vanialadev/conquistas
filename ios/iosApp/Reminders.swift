@@ -14,7 +14,7 @@ enum Reminders {
     static func choose(_ on: Bool) async -> Bool {
         let allowed = on ? ((try? await center.requestAuthorization(options: [.alert, .sound])) ?? false) : false
         UserDefaults.standard.set(allowed, forKey: key)
-        if allowed { schedule([]) } else { cancel() }
+        if allowed { schedule([]); await FirebaseSupport.enablePush() } else { cancel(); await FirebaseSupport.unregister() }
         return allowed
     }
 
