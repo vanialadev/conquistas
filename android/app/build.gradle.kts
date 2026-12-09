@@ -16,7 +16,7 @@ android {
         versionCode = 1
         versionName = "0.2"
         // Padrão: backend no computador, alcançado pelo cabo com `adb reverse tcp:3000 tcp:3000`.
-        val apiUrl = providers.gradleProperty("apiUrl").getOrElse("http://localhost:3000")
+        val apiUrl = providers.gradleProperty("apiUrl").getOrElse("https://vaniala-achievements.onrender.com")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
     }
     buildFeatures { compose = true; buildConfig = true }

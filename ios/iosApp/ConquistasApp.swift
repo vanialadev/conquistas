@@ -9,7 +9,7 @@ final class Session: ObservableObject {
     @Published var user: User?
 
     init() {
-        let url = Bundle.main.object(forInfoDictionaryKey: "API_URL") as? String ?? "http://localhost:3000"
+        let url = Bundle.main.object(forInfoDictionaryKey: "API_URL") as? String ?? "https://vaniala-achievements.onrender.com"
         api = Api(baseUrl: url, store: KeychainStore())
         auth = AuthRepository(api: api)
         stores = StoresRepository(api: api)
