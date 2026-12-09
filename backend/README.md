@@ -13,7 +13,8 @@ npm test
 | `POST /auth/login` `{email,password}` | devolve `{name,email,token}` |
 | `POST /auth/forgot` `{email}` | envia o link de recuperação (30 min) |
 | `GET /reset` · `POST /auth/reset` `{token,password}` | página e troca da senha |
-| `GET /me` · `DELETE /me` | dados da conta · exclui tudo |
+| `GET /me` · `DELETE /me` | perfil · exclui tudo |
+| `PUT /me` `{name,nickname,avatar,photo?}` | edita o perfil (foto em JPEG/base64, já reduzida) |
 | `GET /connections` | status das 4 lojas |
 | `POST /connections/:store` `{credential,username?}` | conecta Xbox, PlayStation ou RetroArch |
 | `POST /connections/:store/sync` | busca de novo na loja |
@@ -21,6 +22,13 @@ npm test
 | `DELETE /connections/:store` | desconecta |
 | `POST /games/manual` `{title,unlocked,total}` | jogo do Switch preenchido à mão |
 | `GET /achievements/:store` | lista de jogos |
+| `GET /library` | jogos agrupados por nome, com uma cópia por plataforma e o status |
+| `PUT /games/:id/status` `{status}` | marca `PLAYING`, `STOPPED`, `NEVER` ou volta para `AUTO` |
+| `GET /games/:id/achievements` | conquistas do jogo, buscadas na plataforma |
+| `GET /calendar?month=AAAA-MM` · `POST /games/:id/played` | dias jogados · marca hoje |
+| `GET /friends` · `POST /friends` `{code}` · `POST /friends/:id/accept` · `DELETE /friends/:id` | código, amigos e convites |
+| `GET /friends/:id` · `GET /ranking` | perfil do amigo · números para o ranking |
+| `GET /wishlist` · `POST /wishlist` `{title,store}` · `DELETE /wishlist/:id` | lista de desejos |
 
 Fora `/health`, `/privacidade`, `/auth/*` e `/reset`, tudo exige `Authorization: Bearer <token>`.
 

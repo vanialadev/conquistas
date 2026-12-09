@@ -1,134 +1,114 @@
 package app.vaniala.achievements.android
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.vaniala.achievements.Connection
-import app.vaniala.achievements.ConnectionsResult
-import app.vaniala.achievements.GamesResult
+import app.vaniala.achievements.GameStatus
+import app.vaniala.achievements.Library
 import app.vaniala.achievements.Store
 
 @Composable
-fun HomeScreen(session: Session, onOpen: (Connection) -> Unit) {
-    var attempt by remember { mutableIntStateOf(0) }
-    var confirming by remember { mutableStateOf(false) }
-    val action = rememberAction()
-    val data by produceState<ConnectionsResult?>(null, attempt) { value = null; value = session.stores.connections() }
-    Screen("Oi, ${session.user?.name.orEmpty()}!") {
-        val result = data
-        if (result == null) CircularProgressIndicator()
-        result?.error?.let {
-            ErrorText(it)
-            MainButton("Tentar de novo") { attempt++ }
-        }
-        result?.items?.forEach { connection ->
-            Card(
-                onClick = { onOpen(connection) },
-                colors = CardDefaults.cardColors(containerColor = Soft),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(Modifier.padding(16.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(connection.store.colorHex)))
-                    Column {
-                        Text(connection.store.title, fontWeight = FontWeight.Bold)
-                        Hint(connection.status)
-                    }
-                }
-            }
-        }
-        ErrorText(action.error)
-        Link("Sair") { session.logout() }
-        Link("Excluir minha conta") { confirming = true }
-    }
-    if (confirming) {
-        AlertDialog(
-            onDismissRequest = { confirming = false },
-            title = { Text("Excluir conta?") },
-            text = { Text("Apaga sua conta, as chaves das lojas e a lista de jogos. Não dá para desfazer.") },
-            confirmButton = {
-                TextButton({
-                    confirming = false
-                    action.run(onSuccess = { session.user = null }) { session.auth.deleteAccount() }
-                }) { Text("Excluir") }
-            },
-            dismissButton = { TextButton({ confirming = false }) { Text("Cancelar") } },
-        )
+private fun Stat(value: String, name: String, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        Hint(name)
     }
 }
 
 @Composable
-fun GamesScreen(session: Session, store: Store, onBack: () -> Unit, onManage: () -> Unit) {
-    var version by remember { mutableIntStateOf(0) }
-    val action = rememberAction()
-    val data by produceState<Pair<Connection?, GamesResult>?>(null, version) {
-        value = session.stores.connections().items.firstOrNull { it.store == store } to session.achievements.games(store)
+private fun Stats(vararg values: Pair<String, String>) {
+    Card(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), Arrangement.SpaceEvenly) {
+            values.forEach { (value, name) -> Stat(value, name, Modifier.weight(1f)) }
+        }
     }
-    Screen(store.title, onBack) {
-        val current = data
-        if (current == null) {
-            CircularProgressIndicator()
-            return@Screen
+}
+
+@Composable
+private fun Header(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+
+@Composable
+fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> Unit, onWishlist: () -> Unit, onCalendar: () -> Unit) {
+    val refresh = rememberAction()
+    val load = { refresh.run { session.refresh() } }
+    LaunchedEffect(Unit) { load() }
+    Screen(
+        "Oi, ${session.user?.name.orEmpty()}!",
+        refreshing = refresh.busy,
+        onRefresh = load,
+        actions = {
+            IconButton(onCalendar) { Icon(Icons.Default.DateRange, "Calendário") }
+            IconButton(onWishlist) { Icon(Icons.Default.Favorite, "Lista de desejos") }
+        },
+    ) {
+        val result = session.connections
+        if (result == null && refresh.error == null) CircularProgressIndicator()
+        ErrorText(refresh.error)
+        if (refresh.error != null) MainButton("Tentar de novo", onClick = load)
+        val games = session.library?.items.orEmpty()
+        if (result != null && result.items.any { it.connected }) {
+            Stats(result.items.sumOf { it.achievements }.toString() to "conquistas", Library.completed(games).toString() to "jogos 100%")
         }
-        val (connection, result) = current
-        connection?.let { Hint("${it.achievements} conquistas · ${it.platinums} platinas") }
-        ErrorText(result.error ?: action.error)
-        if (result.error == null && result.items.isEmpty()) Note("Nenhum jogo por aqui ainda.")
-        result.items.forEach { game ->
-            Card(colors = CardDefaults.cardColors(containerColor = Soft), modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                    Box(Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFD6D2D3)), Alignment.Center) {
-                        Text(game.title.take(1), style = MaterialTheme.typography.titleLarge)
-                    }
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
-                        Text(game.title, fontWeight = FontWeight.Bold)
-                        LinearProgressIndicator(
-                            progress = { game.progress },
-                            color = Success,
-                            trackColor = Color.White,
-                            drawStopIndicator = {},
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Hint(game.label)
-                    }
-                }
-            }
+        Item("Calendário", { Icon(Icons.Default.DateRange, null) }, onCalendar) { Hint("Os dias em que você jogou") }
+        val playing = Library.filter(games, "", null, GameStatus.PLAYING).take(3)
+        if (playing.isNotEmpty()) {
+            Header("Continuar jogando")
+            playing.forEach { game -> GameItem(game) { onGame(game.copies.first { it.status == GameStatus.PLAYING }.id) } }
         }
+        if (result != null) Header("Suas contas")
+        result?.items?.forEach { connection ->
+            Item(connection.store.title, { StoreBadge(connection.store) }, { onOpen(connection) }) { Hint(connection.status) }
+        }
+    }
+}
+
+/** Conta conectada: números e jogos dessa plataforma. */
+@Composable
+fun AccountScreen(session: Session, store: Store, onBack: () -> Unit, onManage: () -> Unit, onGame: (Int) -> Unit) {
+    val action = rememberAction()
+    LaunchedEffect(store) { action.run { session.refresh() } }
+    val connection = session.connections?.items?.firstOrNull { it.store == store }
+    // Só a cópia desta plataforma de cada jogo.
+    val games = session.library?.items.orEmpty().mapNotNull { game ->
+        game.copies.firstOrNull { it.store == store }?.let { game.copy(copies = listOf(it)) }
+    }
+    val sync = { action.run { session.stores.sync(store) ?: session.refresh() } }
+    Screen(
+        if (store == Store.NINTENDO) "Switch importado" else "${store.shortTitle} conectado",
+        onBack,
+        refreshing = action.busy,
+        onRefresh = if (store == Store.NINTENDO) null else sync,
+    ) {
+        if (connection != null) {
+            Stats(games.size.toString() to "jogos", connection.achievements.toString() to "conquistas", Library.completed(games).toString() to "100%")
+        }
+        ErrorText(action.error ?: session.library?.error)
         if (store == Store.NINTENDO) {
-            Link("Importar ou adicionar jogo", onManage)
+            MainButton("Importar ou adicionar jogo", onClick = onManage)
         } else {
-            MainButton(if (action.busy) "Atualizando…" else "Atualizar", enabled = !action.busy) {
-                action.run(onSuccess = { version++ }) { session.stores.sync(store) }
-            }
-            Link("Trocar a chave", onManage)
+            Hint("Puxe para baixo para atualizar.")
         }
-        Link("Desconectar") { action.run(onSuccess = onBack) { session.stores.disconnect(store) } }
+        if (session.library?.error == null && games.isEmpty() && !action.busy) Note("Nenhum jogo por aqui ainda.")
+        games.forEach { game -> GameItem(game) { onGame(game.copies.first().id) } }
+        if (store != Store.NINTENDO) Link("Trocar a chave", onManage)
+        Link("Desconectar") { action.run(onSuccess = onBack) { session.stores.disconnect(store) ?: session.refresh() } }
     }
 }

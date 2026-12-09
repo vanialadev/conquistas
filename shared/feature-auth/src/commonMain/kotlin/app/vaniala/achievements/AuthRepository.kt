@@ -1,6 +1,7 @@
 package app.vaniala.achievements
 
 data class AuthResult(val user: User? = null, val error: String? = null)
+data class ProfileResult(val profile: Profile? = null, val error: String? = null)
 
 /** As funções que devolvem String? retornam a mensagem de erro, ou null em caso de sucesso. */
 class AuthRepository(private val api: Api) {
@@ -18,6 +19,20 @@ class AuthRepository(private val api: Api) {
 
     suspend fun forgotPassword(email: String): String? =
         Validators.email(email) ?: errorOf { api.forgotPassword(email.trim()) }
+
+    suspend fun profile(): ProfileResult {
+        var profile: Profile? = null
+        val error = errorOf { profile = api.profile() }
+        return ProfileResult(profile, error)
+    }
+
+    /** photo: null mantém a atual, vazio apaga. */
+    suspend fun saveProfile(name: String, nickname: String, avatar: String, photo: String?): ProfileResult {
+        if (name.isBlank()) return ProfileResult(error = "Digite seu nome.")
+        var profile: Profile? = null
+        val error = errorOf { profile = api.saveProfile(ProfileRequest(name.trim(), nickname.trim(), avatar, photo)) }
+        return ProfileResult(profile, error)
+    }
 
     suspend fun deleteAccount(): String? = errorOf { api.deleteAccount() }
 

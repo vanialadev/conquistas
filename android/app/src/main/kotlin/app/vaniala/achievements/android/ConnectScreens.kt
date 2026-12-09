@@ -7,10 +7,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import app.vaniala.achievements.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -24,7 +22,7 @@ fun XboxScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
         Hint("Entre em xbl.io com sua conta Microsoft, copie sua chave de API e cole aqui.")
         Field("Chave da API do OpenXBL", key, { key = it }, password = true)
         ErrorText(action.error)
-        MainButton("Conectar", Color(Store.XBOX.colorHex), !action.busy) {
+        MainButton("Conectar", !action.busy) {
             action.run(onDone) { session.stores.connectXbox(key) }
         }
         Hint("Plano grátis: 150 requisições por hora.")
@@ -39,13 +37,12 @@ fun PlayStationScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) 
     Screen("PlayStation", onBack) {
         Field("Token npsso (cole aqui)", token, { token = it }, password = true)
         ErrorText(action.error)
-        MainButton("Conectar", Color(Store.PLAYSTATION.colorHex), !action.busy) {
+        MainButton("Conectar", !action.busy) {
             action.run(onDone) { session.stores.connectPlayStation(token) }
         }
         Note(
             "API não oficial. Você pega o token no site da PSN e cola aqui. Dura uns 2 meses, depois repete. " +
                 "A Sony não autoriza: há risco de bloqueio da conta.",
-            Color(0xFFFFF1E0),
         )
         Note(STORED)
     }
@@ -61,7 +58,7 @@ fun RetroArchScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
         Field("Usuário RetroAchievements", user, { user = it })
         Field("Chave de API", key, { key = it }, password = true)
         ErrorText(action.error)
-        MainButton("Conectar", Color(Store.RETROARCH.colorHex), !action.busy) {
+        MainButton("Conectar", !action.busy) {
             action.run(onDone) { session.stores.connectRetroArch(user, key) }
         }
         Note(STORED)
@@ -86,7 +83,7 @@ fun SwitchScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     }
     Screen("Switch", onBack) {
         Hint("A Nintendo não tem conquistas. Com o TrophyNX (Switch modificado), copie o log.txt do cartão SD para o celular.")
-        MainButton("Importar log.txt", Color(Store.NINTENDO.colorHex), !action.busy) {
+        MainButton("Importar log.txt", !action.busy) {
             picker.launch(arrayOf("*/*"))
         }
         Link(if (manual) "Fechar preenchimento manual" else "ou preencher manualmente") { manual = !manual }

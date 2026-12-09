@@ -1,3 +1,5 @@
+import { communityRoutes, recordPlay } from './community.js';
+import { groupLibrary, titleKey } from './games.js';
 import { parseTrophyNx, ProviderError } from './providers.js';
 import { ONLINE_STORES, STORES } from './stores.js';
 
@@ -45,15 +47,24 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     );
 
   const insertGame = (tx, userId, store, game, manual) =>
-    tx.query('INSERT INTO games (user_id, store, title, unlocked, total, platinum, manual) VALUES ($1, $2, $3, $4, $5, $6, $7)',
-      [userId, store, game.title, game.unlocked, game.total, game.platinum, manual]);
+    tx.query(
+      `INSERT INTO games (user_id, store, title, unlocked, total, platinum, manual, external_id, service, image, last_played)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      [userId, store, game.title, game.unlocked, game.total, game.platinum, manual,
+        game.externalId ?? '', game.service ?? '', game.image ?? '', game.lastPlayed ?? null]);
 
   /** Troca os jogos sincronizados de uma loja, mantendo os preenchidos à mão. */
   const replaceGames = (userId, store, games, credential, username = '') =>
     db.tx(async (tx) => {
       await saveConnection(tx, userId, store, credential, username);
       await tx.query('DELETE FROM games WHERE user_id = $1 AND store = $2 AND NOT manual', [userId, store]);
-      for (const game of games) await insertGame(tx, userId, store, game, false);
+      for (const game of games) {
+        await insertGame(tx, userId, store, game, false);
+        await recordPlay(tx, userId, store, game.title, game.lastPlayed);
+      }
+      // Só algumas lojas informam tempo e últimas partidas (hoje, a PlayStation).
+      for (const session of games.sessions ?? []) await recordPlay(tx, userId, store, session.title, session.lastPlayed);
+      await tx.query('UPDATE connections SET play_minutes = $3 WHERE user_id = $1 AND store = $2', [userId, store, games.playMinutes ?? null]);
     });
 
   // 422 e não 401: erro na chave da loja não pode derrubar o login no app.
@@ -62,7 +73,34 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     throw error;
   });
 
-  app.get('/me', async ({ account }) => ({ name: account.name, email: account.email }));
+  async function profile(id) {
+    const { rows } = await db.query('SELECT name, email, nickname, avatar, photo FROM users WHERE id = $1', [id]);
+    return rows[0];
+  }
+
+  app.get('/me', async ({ account }) => profile(account.id));
+
+  // A foto chega já reduzida pelo app, em JPEG/base64. Sem o campo, a atual é mantida; vazio apaga.
+  app.put('/me', {
+    bodyLimit: 300 * 1024,
+    config: limited,
+    schema: {
+      body: {
+        type: 'object',
+        required: ['name', 'nickname', 'avatar'],
+        properties: {
+          name: { type: 'string', pattern: '\\S', maxLength: 80 },
+          nickname: { type: 'string', maxLength: 30 },
+          avatar: { type: 'string', pattern: '^[a-z0-9_]{0,40}$' },
+          photo: { type: 'string', pattern: '^(/9j/[A-Za-z0-9+/]+={0,2})?$', maxLength: 200000 },
+        },
+      },
+    },
+  }, async ({ account, body }) => {
+    await db.query('UPDATE users SET name = $2, nickname = $3, avatar = $4, photo = COALESCE($5, photo) WHERE id = $1',
+      [account.id, body.name.trim(), body.nickname.trim(), body.avatar, body.photo ?? null]);
+    return profile(account.id);
+  });
 
   // LGPD: excluir a conta apaga tokens e jogos junto (ON DELETE CASCADE).
   app.delete('/me', async ({ account }, reply) => {
@@ -104,6 +142,8 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     await db.tx(async (tx) => {
       await tx.query('DELETE FROM connections WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM games WHERE user_id = $1 AND store = $2', [account.id, store]);
+      await tx.query('DELETE FROM game_marks WHERE user_id = $1 AND store = $2', [account.id, store]);
+      await tx.query('DELETE FROM play_days WHERE user_id = $1 AND store = $2', [account.id, store]);
     });
     return reply.code(204).send();
   });
@@ -138,8 +178,95 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     return summary(account.id, 'NINTENDO');
   });
 
+  const idParam = { type: 'object', properties: { id: { type: 'integer', minimum: 1, maximum: 2147483647 } } };
+
+  async function ownGame(userId, id) {
+    const { rows } = await db.query('SELECT store, title, external_id, service FROM games WHERE id = $1 AND user_id = $2', [id, userId]);
+    return rows[0];
+  }
+
+  // Biblioteca: o mesmo jogo em várias plataformas vira um item só, com uma cópia por plataforma.
+  app.get('/library', async ({ account }) => {
+    const { rows } = await db.query(
+      `SELECT g.id, g.store, g.title, g.unlocked, g.total, g.image, g.last_played, m.status AS mark
+       FROM games g LEFT JOIN game_marks m ON m.user_id = g.user_id AND m.store = g.store AND m.title = g.title
+       WHERE g.user_id = $1 ORDER BY g.last_played DESC NULLS LAST, g.id`,
+      [account.id],
+    );
+    return groupLibrary(rows);
+  });
+
+  app.put('/games/:id/status', {
+    schema: {
+      params: idParam,
+      body: { type: 'object', required: ['status'], properties: { status: { type: 'string', enum: ['AUTO', 'PLAYING', 'STOPPED', 'NEVER'] } } },
+    },
+  }, async ({ account, params, body }, reply) => {
+    const found = await ownGame(account.id, params.id);
+    if (!found) return reply.code(404).send({ error: 'Jogo não encontrado. Atualize a biblioteca.' });
+    const key = [account.id, found.store, found.title];
+    if (body.status === 'AUTO') {
+      await db.query('DELETE FROM game_marks WHERE user_id = $1 AND store = $2 AND title = $3', key);
+    } else {
+      await db.query(
+        `INSERT INTO game_marks (user_id, store, title, status) VALUES ($1, $2, $3, $4)
+         ON CONFLICT (user_id, store, title) DO UPDATE SET status = $4`,
+        [...key, body.status],
+      );
+    }
+    return reply.code(204).send();
+  });
+
+  // A lista de conquistas é buscada na plataforma só quando a tela abre.
+  app.get('/games/:id/achievements', { config: limited, schema: { params: idParam } }, async ({ account, params }, reply) => {
+    const found = await ownGame(account.id, params.id);
+    if (!found) return reply.code(404).send({ error: 'Jogo não encontrado. Atualize a biblioteca.' });
+    if (found.store === 'NINTENDO') return { items: [], note: 'O TrophyNX informa só a contagem, não a lista de conquistas.' };
+    const { rows } = await db.query('SELECT credential_enc, username FROM connections WHERE user_id = $1 AND store = $2', [account.id, found.store]);
+    if (!rows.length || !found.external_id) return { items: [], note: 'Atualize essa conta para carregar as conquistas.' };
+    const login = { credential: vault.decrypt(rows[0].credential_enc), username: rows[0].username };
+    const items = await providers.achievements[found.store](login, { externalId: found.external_id, service: found.service });
+    // As datas de desbloqueio também contam como dias jogados no calendário.
+    for (const item of items) await recordPlay(db, account.id, found.store, found.title, item.unlockedAt);
+    return { items, note: null };
+  });
+
+  async function wishlist(userId) {
+    const { rows } = await db.query('SELECT id, store, title FROM wishlist WHERE user_id = $1 ORDER BY id DESC', [userId]);
+    const { rows: covers } = await db.query("SELECT title, image FROM games WHERE user_id = $1 AND image <> ''", [userId]);
+    const images = new Map(covers.map((row) => [titleKey(row.title), row.image]));
+    return rows.map((row) => ({ ...row, image: images.get(titleKey(row.title)) ?? '' }));
+  }
+
+  app.get('/wishlist', async ({ account }) => wishlist(account.id));
+
+  app.post('/wishlist', {
+    schema: {
+      body: {
+        type: 'object',
+        required: ['title', 'store'],
+        properties: { title: { type: 'string', pattern: '\\S', maxLength: 120 }, store: { type: 'string', enum: STORES } },
+      },
+    },
+  }, async ({ account, body }, reply) => {
+    const current = await wishlist(account.id);
+    if (current.some((item) => item.store === body.store && titleKey(item.title) === titleKey(body.title))) {
+      return reply.code(409).send({ error: 'Esse jogo já está na lista.' });
+    }
+    if (current.length >= 500) return reply.code(400).send({ error: 'A lista chegou ao limite de 500 jogos.' });
+    await db.query('INSERT INTO wishlist (user_id, store, title) VALUES ($1, $2, $3)', [account.id, body.store, body.title.trim()]);
+    return reply.code(201).send(await wishlist(account.id));
+  });
+
+  app.delete('/wishlist/:id', { schema: { params: idParam } }, async ({ account, params }, reply) => {
+    await db.query('DELETE FROM wishlist WHERE id = $1 AND user_id = $2', [params.id, account.id]);
+    return reply.code(204).send();
+  });
+
   app.get('/achievements/:store', { schema: { params: storeParam(STORES) } }, async ({ account, params: { store } }) => {
     const { rows } = await db.query('SELECT title, unlocked, total FROM games WHERE user_id = $1 AND store = $2 ORDER BY id', [account.id, store]);
     return rows;
   });
+
+  communityRoutes(app, { db });
 }

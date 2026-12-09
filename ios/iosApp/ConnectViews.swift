@@ -41,7 +41,7 @@ struct XboxView: View {
             Hint("Entre em xbl.io com sua conta Microsoft, copie sua chave de API e cole aqui.")
             Field(label: "Chave da API do OpenXBL", text: $key, secure: true)
             ErrorText(message: error)
-            MainButton(title: "Conectar", color: Color(argb: Store.xbox.colorHex)) {
+            MainButton(title: "Conectar") {
                 await attempt($error, onDone) { try await session.stores.connectXbox(apiKey: key) }
             }
             Hint("Plano grátis: 150 requisições por hora.")
@@ -60,11 +60,10 @@ struct PlayStationView: View {
         Screen(title: "PlayStation") {
             Field(label: "Token npsso (cole aqui)", text: $token, secure: true)
             ErrorText(message: error)
-            MainButton(title: "Conectar", color: Color(argb: Store.playstation.colorHex)) {
+            MainButton(title: "Conectar") {
                 await attempt($error, onDone) { try await session.stores.connectPlayStation(npsso: token) }
             }
-            Note(text: "API não oficial. Você pega o token no site da PSN e cola aqui. Dura uns 2 meses, depois repete. A Sony não autoriza: há risco de bloqueio da conta.",
-                 color: Color(argb: 0xFFFFF1E0))
+            Note(text: "API não oficial. Você pega o token no site da PSN e cola aqui. Dura uns 2 meses, depois repete. A Sony não autoriza: há risco de bloqueio da conta.")
             Note(text: stored)
         }
     }
@@ -83,7 +82,7 @@ struct RetroArchView: View {
             Field(label: "Usuário RetroAchievements", text: $user)
             Field(label: "Chave de API", text: $key, secure: true)
             ErrorText(message: error)
-            MainButton(title: "Conectar", color: Color(argb: Store.retroarch.colorHex)) {
+            MainButton(title: "Conectar") {
                 await attempt($error, onDone) { try await session.stores.connectRetroArch(username: user, apiKey: key) }
             }
             Note(text: stored)
@@ -104,7 +103,7 @@ struct SwitchView: View {
     var body: some View {
         Screen(title: "Switch") {
             Hint("A Nintendo não tem conquistas. Com o TrophyNX (Switch modificado), copie o log.txt do cartão SD para o celular.")
-            MainButton(title: "Importar log.txt", color: Color(argb: Store.nintendo.colorHex)) {
+            MainButton(title: "Importar log.txt") {
                 picking = true
             }
             Button(manual ? "Fechar preenchimento manual" : "ou preencher manualmente") { manual.toggle() }

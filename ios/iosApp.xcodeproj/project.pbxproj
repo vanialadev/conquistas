@@ -20,10 +20,11 @@
 		};
 		A00000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A00000000000000000000007 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		A00000000000000000000020 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 		A00000000000000000000008 /* Conquistas */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = A0000000000000000000000B;
-			buildPhases = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000007);
+			buildPhases = (A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, A00000000000000000000020);
 			buildRules = ();
 			dependencies = ();
 			fileSystemSynchronizedGroups = (A00000000000000000000002);
