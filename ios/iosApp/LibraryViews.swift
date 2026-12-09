@@ -81,6 +81,8 @@ struct GameView: View {
     @State private var selected: Int32
     @State private var tab = 0
     @State private var marked: Int32?
+    @State private var period = GoalPeriod.month
+    @State private var savedGoal: String?
     @State private var result: AchievementsResult?
     @State private var error: String?
 
@@ -119,6 +121,23 @@ struct GameView: View {
                         Label(marked == copy.id ? "Marcado no calendário" : "Joguei hoje", systemImage: "calendar.badge.plus")
                     }
                     .disabled(marked == copy.id)
+                }
+                if copy.total > 0 && copy.status != .complete {
+                    Section("Meta para completar") {
+                        Picker("Prazo", selection: $period) {
+                            ForEach(GoalPeriod.entries, id: \.name) { Text($0.title).tag($0) }
+                        }
+                        let key = "\(copy.id)-\(period.name)"
+                        Button {
+                            Task { @MainActor in
+                                error = (try? await session.game.addGoal(gameId: copy.id, period: period)) ?? nil
+                                if error == nil { savedGoal = key }
+                            }
+                        } label: {
+                            Label(savedGoal == key ? "Meta salva" : "Criar meta", systemImage: "target")
+                        }
+                        .disabled(savedGoal == key)
+                    }
                 }
                 Section {
                     Picker("Mostrar", selection: $tab) {

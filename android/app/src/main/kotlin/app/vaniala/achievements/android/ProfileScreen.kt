@@ -75,7 +75,7 @@ private fun encodePhoto(context: Context, uri: Uri): String? = runCatching {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(session: Session, onWishlist: () -> Unit) {
+fun ProfileScreen(session: Session, onWishlist: () -> Unit, onNotifications: () -> Unit, onQuests: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -99,6 +99,7 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit) {
             result.error
         }
     }
+    LaunchedEffect(Unit) { session.refreshProgress() }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) action.run {
             val encoded = withContext(Dispatchers.IO) { encodePhoto(context, uri) }
@@ -121,6 +122,14 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit) {
                 }
             }
         }
+        session.progress?.let { LevelCard(it, onQuests) }
+        val unread = session.progress?.unread ?: 0
+        Item(
+            "Notificações",
+            { Text("🔔") },
+            onNotifications,
+            trailing = if (unread > 0) ({ androidx.compose.material3.Badge { Text("$unread") } }) else null,
+        ) { Hint(if (unread > 0) "$unread sem ler" else "Tudo o que você recebeu") }
         Field("Nome", name, { name = it; saved = false })
         Field("Apelido (nickname)", nickname, { nickname = it.take(30); saved = false })
         Item("E-mail", leading = {}) { Hint(email) }

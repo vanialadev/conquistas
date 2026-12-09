@@ -17,6 +17,8 @@ import app.vaniala.achievements.Api
 import app.vaniala.achievements.AuthRepository
 import app.vaniala.achievements.ConnectionsResult
 import app.vaniala.achievements.LibraryResult
+import app.vaniala.achievements.PlayerProgress
+import app.vaniala.achievements.ProgressRepository
 import app.vaniala.achievements.StoresRepository
 
 /** Vive no ViewModel para a sessão não se perder ao girar a tela. */
@@ -26,6 +28,22 @@ class Session(application: Application) : AndroidViewModel(application) {
     val stores = StoresRepository(api)
     val achievements = AchievementsRepository(api)
     val community = CommunityRepository(api)
+    val game = ProgressRepository(api)
+    /** Nível, missões e notificações não lidas. */
+    var progress by mutableStateOf<PlayerProgress?>(null)
+        private set
+
+    /** Atualiza o nível e remarca os lembretes. Devolve a mensagem de erro, ou null. */
+    suspend fun refreshProgress(): String? {
+        val result = game.progress()
+        result.progress?.let { progress = it }
+        if (result.error == null && Reminders.isOn(getApplication())) {
+            val goals = game.goals()
+            if (goals.error == null) Reminders.schedule(getApplication(), goals.items)
+        }
+        return result.error
+    }
+
     var user by mutableStateOf(auth.currentUser())
     private val saved = SecureStore(application, "credentials")
     private val security = application.getSharedPreferences("seguranca", Context.MODE_PRIVATE)
@@ -110,6 +128,9 @@ class Session(application: Application) : AndroidViewModel(application) {
         introShown = false
         connections = null
         library = null
+        progress = null
+        // Lembretes são da conta: ao sair, nada fica agendado.
+        Reminders.choose(getApplication(), false)
     }
 
     fun logout() {

@@ -7,6 +7,9 @@ final class Session: ObservableObject {
     let stores: StoresRepository
     let achievements: AchievementsRepository
     let community: CommunityRepository
+    let game: ProgressRepository
+    /// Nível, missões e notificações não lidas.
+    @Published var progress: PlayerProgress?
     @Published var user: User?
     @Published var connections: [Connection] = []
     @Published var library: [LibraryGame] = []
@@ -68,6 +71,7 @@ final class Session: ObservableObject {
         stores = StoresRepository(api: api)
         achievements = AchievementsRepository(api: api)
         community = CommunityRepository(api: api)
+        game = ProgressRepository(api: api)
         user = auth.currentUser()
         locked = user != nil && biometricsOn && Biometrics.available
         hasSavedLogin = saved.read() != nil
@@ -87,7 +91,22 @@ final class Session: ObservableObject {
         return games.error
     }
 
+    /// Atualiza o nível e remarca os lembretes. Devolve a mensagem de erro, ou nil.
+    @MainActor
+    func refreshProgress() async -> String? {
+        guard let result = try? await game.progress() else { return "Não deu para carregar. Tente de novo." }
+        if let value = result.progress { progress = value }
+        if result.error == nil && Reminders.isOn, let goals = try? await game.goals(), goals.error == nil {
+            Reminders.schedule(goals.items)
+        }
+        return result.error
+    }
+
     func signedOut() {
+        // Lembretes são da conta: ao sair, nada fica agendado.
+        UserDefaults.standard.set(false, forKey: "reminders")
+        Reminders.cancel()
+        progress = nil
         user = nil
         locked = false
         introShown = false

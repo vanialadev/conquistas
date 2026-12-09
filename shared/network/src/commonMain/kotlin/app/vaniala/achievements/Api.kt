@@ -50,6 +50,12 @@ data class ProfileRequest(val name: String, val nickname: String, val avatar: St
 data class FriendRequest(val code: String)
 
 @Serializable
+data class GoalRequest(val gameId: Int, val days: Int)
+
+@Serializable
+data class ReactionRequest(val reaction: String)
+
+@Serializable
 private data class ErrorBody(val error: String)
 
 /** Erro com mensagem pronta para mostrar na tela. */
@@ -117,6 +123,17 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
     suspend fun removeFriend(id: Int) { send(HttpMethod.Delete, "/friends/$id") }
     suspend fun friend(id: Int): FriendPage = send(HttpMethod.Get, "/friends/$id").body()
     suspend fun ranking(): List<RankEntry> = send(HttpMethod.Get, "/ranking").body()
+
+    suspend fun progress(): PlayerProgress = send(HttpMethod.Get, "/progress").body()
+    suspend fun goals(): List<Goal> = send(HttpMethod.Get, "/goals").body()
+    suspend fun addGoal(request: GoalRequest) { send(HttpMethod.Post, "/goals", request) }
+    suspend fun removeGoal(id: Int) { send(HttpMethod.Delete, "/goals/$id") }
+    suspend fun notifications(): List<Notice> = send(HttpMethod.Get, "/notifications").body()
+    suspend fun readNotifications() { send(HttpMethod.Post, "/notifications/read") }
+    suspend fun feed(): List<FeedItem> = send(HttpMethod.Get, "/feed").body()
+    suspend fun react(eventId: Int, reaction: Reaction?) { send(HttpMethod.Put, "/feed/$eventId/reaction", ReactionRequest(reaction?.name.orEmpty())) }
+    suspend fun recap(period: String): Recap = send(HttpMethod.Get, "/recap?period=$period").body()
+    suspend fun suggestions(): List<Suggestion> = send(HttpMethod.Get, "/suggestions").body()
 
     private fun signIn(new: Session): User {
         session = new

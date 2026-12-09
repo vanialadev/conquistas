@@ -46,9 +46,9 @@ private fun Stats(vararg values: Pair<String, String>) {
 private fun Header(text: String) = Text(text, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
 
 @Composable
-fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> Unit, onWishlist: () -> Unit, onCalendar: () -> Unit) {
+fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> Unit, onWishlist: () -> Unit, onCalendar: () -> Unit, go: (String) -> Unit) {
     val refresh = rememberAction()
-    val load = { refresh.run { session.refresh() } }
+    val load = { refresh.run { session.refresh() ?: session.refreshProgress() } }
     LaunchedEffect(Unit) { load() }
     Screen(
         "Oi, ${session.user?.name.orEmpty()}!",
@@ -63,10 +63,14 @@ fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> 
         if (result == null && refresh.error == null) CircularProgressIndicator()
         ErrorText(refresh.error)
         if (refresh.error != null) MainButton("Tentar de novo", onClick = load)
+        session.progress?.let { LevelCard(it) { go("quests") } }
         val games = session.library?.items.orEmpty()
         if (result != null && result.items.any { it.connected }) {
             Stats(result.items.sumOf { it.achievements }.toString() to "conquistas", Library.completed(games).toString() to "jogos 100%")
         }
+        Item("Metas de platina", { Text("🎯") }, { go("goals") }) { Hint("Jogos que você quer completar") }
+        Item("O que jogar agora?", { Text("🎮") }, { go("suggestions") }) { Hint("Os mais perto de 100%") }
+        Item("Retrospectiva", { Text("📊") }, { go("recap") }) { Hint("Seu mês e seu ano, para compartilhar") }
         Item("Calendário", { Icon(Icons.Default.DateRange, null) }, onCalendar) { Hint("Os dias em que você jogou") }
         val playing = Library.filter(games, "", null, GameStatus.PLAYING).take(3)
         if (playing.isNotEmpty()) {
