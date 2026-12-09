@@ -15,7 +15,9 @@ export async function createFirebase({ serviceAccount } = {}) {
     enabled: true,
     async verifyIdToken(token) {
       const decoded = await getAuth(app).verifyIdToken(token);
-      return { uid: decoded.uid, email: decoded.email ?? '', verified: decoded.email_verified === true, name: decoded.name ?? '' };
+      // O Facebook só devolve e-mail já confirmado por ele, mas o Firebase não marca isso no token.
+      const verified = decoded.email_verified === true || decoded.firebase?.sign_in_provider === 'facebook.com';
+      return { uid: decoded.uid, email: decoded.email ?? '', verified, name: decoded.name ?? '' };
     },
     /** Devolve os códigos de aparelho que não existem mais, para o servidor esquecer. */
     async send(tokens, { title, body }) {

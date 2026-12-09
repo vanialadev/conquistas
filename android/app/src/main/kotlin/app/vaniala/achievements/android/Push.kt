@@ -9,6 +9,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.auth.OAuthProvider
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -26,6 +27,17 @@ object Firebase {
     /** Código deste aparelho para o servidor mandar push, ou null se o Firebase não está ligado. */
     suspend fun deviceToken(context: Context): String? =
         if (available(context)) runCatching { FirebaseMessaging.getInstance().token.await() }.getOrNull() else null
+
+    /** idToken do Firebase depois de entrar com o Facebook (fluxo pelo navegador do próprio Firebase); null se cancelou. */
+    suspend fun facebookIdToken(activity: Activity): String? {
+        if (!available(activity)) return null
+        val auth = FirebaseAuth.getInstance()
+        val provider = OAuthProvider.newBuilder("facebook.com").setScopes(listOf("email", "public_profile")).build()
+        val user = runCatching { auth.startActivityForSignInWithProvider(activity, provider).await().user }.getOrNull() ?: return null
+        val token = user.getIdToken(false).await().token
+        auth.signOut()
+        return token
+    }
 
     /** idToken do Firebase depois de entrar com o Google; null se a pessoa cancelou. */
     suspend fun googleIdToken(activity: Activity): String? {

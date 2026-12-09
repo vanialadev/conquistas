@@ -64,6 +64,16 @@ enum FirebaseSupport {
         return await finish(GoogleAuthProvider.credential(withIDToken: idToken, accessToken: result.user.accessToken.tokenString))
     }
 
+    /// Facebook pelo navegador do próprio Firebase: sem SDK do Facebook e sem pedir permissão de rastreamento.
+    @MainActor
+    static func facebookIdToken() async -> String? {
+        guard available else { return nil }
+        let provider = OAuthProvider(providerID: "facebook.com")
+        provider.scopes = ["email", "public_profile"]
+        guard let credential = try? await provider.credential(with: nil) else { return nil }
+        return await finish(credential)
+    }
+
     static func appleIdToken(_ authorization: ASAuthorization, nonce: String) async -> String? {
         guard available, let apple = authorization.credential as? ASAuthorizationAppleIDCredential,
               let data = apple.identityToken, let token = String(data: data, encoding: .utf8) else { return nil }
@@ -114,6 +124,7 @@ struct SocialButtons: View {
         if FirebaseSupport.available {
             ErrorText(message: error)
             MainButton(title: "Entrar com Google") { await enter(await FirebaseSupport.googleIdToken()) }
+            MainButton(title: "Entrar com Facebook") { await enter(await FirebaseSupport.facebookIdToken()) }
             SignInWithAppleButton(.signIn) { request in
                 nonce = FirebaseSupport.nonce()
                 request.requestedScopes = [.fullName, .email]

@@ -16,6 +16,13 @@ O código já está no app e no servidor. Sem os passos abaixo, tudo fica **desl
 - Android: em Configurações do projeto, cadastre a impressão digital **SHA-1** do app (`./gradlew signingReport`) e baixe o `google-services.json` de novo.
 - iOS: no Xcode, aba Info > URL Types, adicione um tipo com o `REVERSED_CLIENT_ID` do `GoogleService-Info.plist`.
 
+## 3b. Login com Facebook
+- Em https://developers.facebook.com crie um app (tipo "Consumidor") e ative **Facebook Login**.
+- Firebase > Authentication > ative **Facebook** e cole o ID e a chave secreta do app do Facebook.
+- Copie o endereço de redirecionamento que o Firebase mostra (termina em `/__/auth/handler`) para o Facebook Login > URIs de redirecionamento OAuth válidos.
+- Android e iOS usam o navegador do Firebase: não precisa instalar o SDK do Facebook.
+- O app do Facebook começa em modo de desenvolvimento (só você e testadores entram); para o público, publique o app lá.
+
 ## 4. Login com Apple (iOS)
 - Conta de desenvolvedor Apple (paga). No Xcode, Signing & Capabilities > **Sign in with Apple**.
 - Firebase > Authentication > ative **Apple**.
