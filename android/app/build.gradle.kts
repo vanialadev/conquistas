@@ -35,5 +35,8 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.biometric:biometric:1.1.0")
+    // O biometric traz um fragment antigo, que quebra o seletor de fotos.
+    implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.navigation:navigation-compose:2.8.5")
 }

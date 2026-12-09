@@ -5,6 +5,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.fragment.app.FragmentActivity
 import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
@@ -12,12 +14,23 @@ fun LoginScreen(session: Session, onForgot: () -> Unit, onRegister: () -> Unit) 
     var email by rememberSaveable { mutableStateOf("") }
     var password by rememberSaveable { mutableStateOf("") }
     val action = rememberAction()
+    val context = LocalContext.current
     Screen("Entrar") {
         Field("E-mail", email, { email = it }, keyboard = KeyboardType.Email)
         Field("Senha", password, { password = it }, password = true)
         ErrorText(action.error)
         MainButton("Entrar", enabled = !action.busy) {
-            action.run { session.auth.login(email, password).also { session.user = it.user }.error }
+            action.run {
+                val result = session.auth.login(email, password)
+                if (result.user != null) session.remember(email, password)
+                session.user = result.user
+                result.error
+            }
+        }
+        if (session.hasSavedLogin && session.biometricsOn && hasBiometrics(context)) {
+            MainButton("Entrar com digital ou rosto", enabled = !action.busy) {
+                askBiometrics(context as FragmentActivity, "Entrar no Conquistas") { action.run { session.loginWithSaved() } }
+            }
         }
         Link("Esqueci a senha", onForgot)
         Link("Criar conta", onRegister)
@@ -38,7 +51,12 @@ fun RegisterScreen(session: Session, onLogin: () -> Unit) {
         Field("Confirmar senha", confirmation, { confirmation = it }, password = true)
         ErrorText(action.error)
         MainButton("Criar conta", enabled = !action.busy) {
-            action.run { session.auth.register(name, email, password, confirmation).also { session.user = it.user }.error }
+            action.run {
+                val result = session.auth.register(name, email, password, confirmation)
+                if (result.user != null) session.remember(email, password)
+                session.user = result.user
+                result.error
+            }
         }
         Link("Já tem conta? Entrar", onLogin)
     }

@@ -156,6 +156,13 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit) {
                 ) { Text(mode.title) }
             }
         }
+        if (hasBiometrics(context)) {
+            Item(
+                "Entrar com digital ou rosto",
+                leading = {},
+                trailing = { androidx.compose.material3.Switch(session.biometricsOn, { session.chooseBiometrics(it) }) },
+            ) { Hint("Pede ao abrir o app e guarda o login cifrado neste aparelho.") }
+        }
         Item("Lista de desejos", { Icon(Icons.Default.Favorite, null, tint = MaterialTheme.colorScheme.primary) }, onWishlist)
         Link("Sair") { session.logout() }
         TextButton({ confirming = true }, Modifier.align(Alignment.CenterHorizontally)) {
@@ -198,7 +205,7 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit) {
             confirmButton = {
                 TextButton({
                     confirming = false
-                    action.run(onSuccess = { session.signedOut() }) { session.auth.deleteAccount() }
+                    action.run(onSuccess = { session.forgetLogin(); session.signedOut() }) { session.auth.deleteAccount() }
                 }) { Text("Excluir") }
             },
             dismissButton = { TextButton({ confirming = false }) { Text("Cancelar") } },

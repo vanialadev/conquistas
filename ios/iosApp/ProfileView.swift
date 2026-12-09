@@ -79,6 +79,13 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented)
             }
+            if Biometrics.available {
+                Section {
+                    Toggle("Entrar com \(Biometrics.name)", isOn: $session.biometricsOn)
+                } footer: {
+                    Text("Pede ao abrir o app e guarda o login cifrado neste aparelho.")
+                }
+            }
             Section {
                 NavigationLink { WishlistView() } label: { Label("Lista de desejos", systemImage: "heart") }
             }
@@ -116,7 +123,10 @@ struct ProfileView: View {
             Button("Excluir", role: .destructive) {
                 Task { @MainActor in
                     error = (try? await session.auth.deleteAccount()) ?? nil
-                    if error == nil { session.signedOut() }
+                    if error == nil {
+                        session.forgetLogin()
+                        session.signedOut()
+                    }
                 }
             }
         } message: {
