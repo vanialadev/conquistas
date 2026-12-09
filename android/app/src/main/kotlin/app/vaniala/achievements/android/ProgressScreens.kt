@@ -179,7 +179,7 @@ fun NotificationsScreen(session: Session, onBack: () -> Unit) {
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { choose(it) }
     Screen("Notificações", onBack) {
         Item(
-            "Lembretes no celular",
+            "Avisos no celular",
             leading = {},
             trailing = {
                 Switch(reminders, { on ->
@@ -188,7 +188,7 @@ fun NotificationsScreen(session: Session, onBack: () -> Unit) {
                     if (needsPermission) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else choose(on)
                 })
             },
-        ) { Hint("Avisa quando uma meta está para vencer ou depois de 3 dias sem abrir o app.") }
+        ) { Hint("Metas para vencer, 3 dias sem abrir o app e novidades de amigos (o celular confere de hora em hora, pode atrasar).") }
         ErrorText(result?.error)
         if (result == null) CircularProgressIndicator()
         if (result?.error == null && result?.items?.isEmpty() == true) Note("Nenhuma notificação por enquanto.")

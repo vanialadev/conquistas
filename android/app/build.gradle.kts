@@ -18,6 +18,19 @@ android {
         // Padrão: backend no computador, alcançado pelo cabo com `adb reverse tcp:3000 tcp:3000`.
         val apiUrl = providers.gradleProperty("apiUrl").getOrElse("https://vaniala-achievements.onrender.com")
         buildConfigField("String", "API_URL", "\"$apiUrl\"")
+        // Anúncios: por padrão, os IDs de teste do Google (nunca geram receita nem risco de bloqueio).
+        // Os reais vão em ~/.gradle/gradle.properties ou no -P do build de loja.
+        val adApp = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-3940256099942544~3347511713")
+        val adBanner = providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-3940256099942544/6300978111")
+        manifestPlaceholders["admobAppId"] = adApp
+        buildConfigField("String", "AD_BANNER_ID", "\"$adBanner\"")
+    }
+    buildTypes {
+        // Build de loja: anúncios reais da conta AdMob. Debug fica com os IDs de teste.
+        release {
+            manifestPlaceholders["admobAppId"] = providers.gradleProperty("admobAppId").getOrElse("ca-app-pub-5596348008142385~3190076902")
+            buildConfigField("String", "AD_BANNER_ID", "\"${providers.gradleProperty("admobBannerId").getOrElse("ca-app-pub-5596348008142385/1489982423")}\"")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
@@ -36,6 +49,8 @@ dependencies {
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.biometric:biometric:1.1.0")
+    implementation("com.android.billingclient:billing-ktx:7.1.1")
+    implementation("com.google.android.gms:play-services-ads:23.6.0")
     // O biometric traz um fragment antigo, que quebra o seletor de fotos.
     implementation("androidx.fragment:fragment:1.8.5")
     implementation("androidx.navigation:navigation-compose:2.8.5")

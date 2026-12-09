@@ -19,6 +19,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -177,12 +178,20 @@ fun FriendScreen(session: Session, friendId: Int, onBack: () -> Unit) {
             Text("Nível ${page.person.level}", style = MaterialTheme.typography.titleMedium)
             Hint(page.person.playingText)
         }
+        var notify by remember(page) { mutableStateOf(page.notify) }
+        Item(
+            "Avisar quando desbloquear",
+            leading = {},
+            trailing = {
+                Switch(notify, { on -> action.run(onSuccess = { notify = on }) { session.game.setFriendNotify(friendId, on) } })
+            },
+        )
         val stats = page.stats
         Item("${stats.achievements} conquistas", {}) {
             Hint("${stats.games} jogos · ${stats.completed} em 100% · ${stats.platinums} platinas")
         }
         Item("Por plataforma", {}) {
-            Hint("Xbox ${stats.xbox} · PlayStation ${stats.playstation} · Switch ${stats.nintendo} · RetroArch ${stats.retroarch}")
+            Hint("Xbox ${stats.xbox} · PlayStation ${stats.playstation} · Switch ${stats.nintendo} · RetroArch ${stats.retroarch} · Steam ${stats.steam}")
         }
         page.games.forEach { game ->
             Item(game.title, { Cover(game.image, game.title) }) {

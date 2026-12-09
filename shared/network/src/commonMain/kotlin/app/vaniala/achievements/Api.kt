@@ -56,6 +56,9 @@ data class GoalRequest(val gameId: Int, val days: Int)
 data class ReactionRequest(val reaction: String)
 
 @Serializable
+data class NotifyRequest(val on: Boolean)
+
+@Serializable
 private data class ErrorBody(val error: String)
 
 /** Erro com mensagem pronta para mostrar na tela. */
@@ -134,6 +137,11 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
     suspend fun react(eventId: Int, reaction: Reaction?) { send(HttpMethod.Put, "/feed/$eventId/reaction", ReactionRequest(reaction?.name.orEmpty())) }
     suspend fun recap(period: String): Recap = send(HttpMethod.Get, "/recap?period=$period").body()
     suspend fun suggestions(): List<Suggestion> = send(HttpMethod.Get, "/suggestions").body()
+
+    suspend fun evolution(): List<ScoreSeries> = send(HttpMethod.Get, "/evolution").body()
+    suspend fun comparableFriends(gameId: Int): List<ComparedFriend> = send(HttpMethod.Get, "/games/$gameId/compare").body()
+    suspend fun compare(gameId: Int, friendId: Int): Comparison = send(HttpMethod.Get, "/games/$gameId/compare/$friendId").body()
+    suspend fun setFriendNotify(friendId: Int, on: Boolean) { send(HttpMethod.Put, "/friends/$friendId/notify", NotifyRequest(on)) }
 
     private fun signIn(new: Session): User {
         session = new

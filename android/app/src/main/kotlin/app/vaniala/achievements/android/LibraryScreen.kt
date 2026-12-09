@@ -1,12 +1,15 @@
 package app.vaniala.achievements.android
 
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -103,7 +106,7 @@ private enum class Tab(val title: String) { ALL("Todas"), DONE("Feitas"), MISSIN
 /** Todas as conquistas de um jogo, com troca de plataforma quando há mais de uma cópia. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit) {
+fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit, onCompare: (Int) -> Unit) {
     var selected by rememberSaveable { mutableStateOf(gameId) }
     var tab by rememberSaveable { mutableStateOf(Tab.ALL) }
     val action = rememberAction()
@@ -114,7 +117,9 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit) {
         value = session.achievements.achievements(selected)
     }
     val list = loaded?.items.orEmpty().filter { tab == Tab.ALL || (tab == Tab.DONE) == it.unlocked }
-    Screen(game?.title ?: "Jogo", onBack) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    StoreTheme(session, copy?.store) { Screen(game?.title ?: "Jogo", onBack) {
         if (game == null || copy == null) {
             Note("Jogo não encontrado. Volte e atualize a biblioteca.")
             return@Screen
@@ -145,6 +150,7 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit) {
                 action.run(onSuccess = { created = chosen }) { session.game.addGoal(copy.id, chosen) }
             }
         }
+        MainButton("Comparar com um amigo") { onCompare(copy.id) }
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             Tab.entries.forEachIndexed { index, option ->
                 SegmentedButton(tab == option, { tab = option }, SegmentedButtonDefaults.itemShape(index, Tab.entries.size)) {
@@ -160,18 +166,21 @@ fun GameScreen(session: Session, gameId: Int, onBack: () -> Unit) {
                 achievement.name,
                 { Cover(achievement.image, "★", 44.dp) },
                 trailing = {
-                    Icon(
-                        if (achievement.unlocked) Icons.Default.Check else Icons.Default.Lock,
-                        if (achievement.unlocked) "Desbloqueada" else "Bloqueada",
-                        tint = if (achievement.unlocked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                    )
+                    if (achievement.unlocked) {
+                        IconButton({ scope.launch { shareAchievement(context, game.title, achievement, copy.store) } }) {
+                            Icon(Icons.Default.Share, "Compartilhar ${achievement.name}")
+                        }
+                    } else {
+                        Icon(Icons.Default.Lock, "Bloqueada", tint = MaterialTheme.colorScheme.outline)
+                    }
                 },
             ) {
                 Column {
+                    if (achievement.ultraRare) Tag("💎 Ultra rara")
                     if (achievement.description.isNotEmpty()) Hint(achievement.description)
-                    Hint(achievement.details)
+                    Hint(listOf(achievement.reward(copy.store), achievement.details).filter { it.isNotEmpty() }.joinToString(" · "))
                 }
             }
         }
-    }
+    } }
 }

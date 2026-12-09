@@ -19,6 +19,7 @@ private func encodePhoto(_ data: Data) -> String? {
 
 struct ProfileView: View {
     @EnvironmentObject var session: Session
+    @EnvironmentObject var premium: Premium
     @State private var name = ""
     @State private var nickname = ""
     @State private var email = ""
@@ -68,6 +69,14 @@ struct ProfileView: View {
                 LabeledContent("E-mail", value: email)
                 ErrorText(message: error)
             }
+            Section {
+                NavigationLink { PremiumView() } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(premium.active ? "⭐ Premium ativo" : "⭐ Assinar Premium")
+                        Hint(premium.active ? "Sem anúncios. Gerenciar assinatura" : "Sem anúncios · 14 dias grátis")
+                    }
+                }
+            }
             Section("Tema") {
                 Picker("Tema", selection: $session.theme) {
                     ForEach(AppTheme.allCases) { theme in
@@ -87,6 +96,7 @@ struct ProfileView: View {
                     ForEach(Appearance.allCases) { Text($0.title).tag($0) }
                 }
                 .pickerStyle(.segmented)
+                Toggle("Tema segue a loja aberta", isOn: $session.themeFollowsStore)
             }
             if Biometrics.available {
                 Section {

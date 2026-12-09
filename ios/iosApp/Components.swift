@@ -12,16 +12,18 @@ extension Color {
 /// Tela padrão do iOS: lista agrupada com título grande, nas cores do tema.
 struct Screen<Content: View>: View {
     @EnvironmentObject private var session: Session
+    @Environment(\.shownTheme) private var shownTheme
     let title: String
     @ViewBuilder let content: Content
 
     var body: some View {
+        let palette = (shownTheme ?? session.theme).palette
         List {
             Group { content }
-                .listRowBackground(session.theme.palette.card)
+                .listRowBackground(palette.card)
         }
         .scrollContentBackground(.hidden)
-        .background(session.theme.palette.background)
+        .background(palette.background)
         .navigationTitle(title)
         .scrollDismissesKeyboard(.interactively)
     }
@@ -85,4 +87,11 @@ struct ErrorText: View {
     var body: some View {
         if let message { Text(message).foregroundStyle(.red) }
     }
+}
+
+/// Etiqueta pequena, como "Ultra rara".
+struct SmallTag: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+    var body: some View { Text(text).font(.caption.weight(.bold)).foregroundStyle(.tint) }
 }

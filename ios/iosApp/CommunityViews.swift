@@ -184,6 +184,7 @@ struct FriendView: View {
     @State private var page: FriendPage?
     @State private var error: String?
     @State private var confirming = false
+    @State private var notify = true
 
     var body: some View {
         Screen(title: page?.person.name ?? "Perfil") {
@@ -201,11 +202,18 @@ struct FriendView: View {
                     Stat(value: "\(page.stats.games)", name: "jogos")
                     Stat(value: "\(page.stats.completed)", name: "100%")
                 }
+                Toggle("Avisar quando desbloquear", isOn: Binding(get: { notify }, set: { on in
+                    Task { @MainActor in
+                        error = (try? await session.game.setFriendNotify(friendId: id, on: on)) ?? nil
+                        if error == nil { notify = on }
+                    }
+                }))
                 Section("Por plataforma") {
                     LabeledContent("Xbox", value: "\(page.stats.xbox)")
                     LabeledContent("PlayStation", value: "\(page.stats.playstation)")
                     LabeledContent("Switch", value: "\(page.stats.nintendo)")
                     LabeledContent("RetroArch", value: "\(page.stats.retroarch)")
+                    LabeledContent("Steam", value: "\(page.stats.steam)")
                 }
                 Section("Jogos") {
                     ForEach(Array(page.games.enumerated()), id: \.offset) { _, game in
@@ -234,6 +242,7 @@ struct FriendView: View {
         .task {
             guard let result = try? await session.community.friend(id: id) else { return }
             page = result.page
+            notify = result.page?.notify ?? true
             error = result.error
         }
     }

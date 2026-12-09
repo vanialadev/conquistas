@@ -6,6 +6,9 @@ data class NoticesResult(val items: List<Notice>, val error: String?)
 data class FeedResult(val items: List<FeedItem>, val error: String?)
 data class RecapResult(val recap: Recap?, val error: String?)
 data class SuggestionsResult(val items: List<Suggestion>, val error: String?)
+data class EvolutionResult(val items: List<ScoreSeries>, val error: String?)
+data class ComparedFriendsResult(val items: List<ComparedFriend>, val error: String?)
+data class ComparisonResult(val comparison: Comparison?, val error: String?)
 
 /** Níveis, metas, notificações, mural, retrospectiva e sugestões. */
 class ProgressRepository(private val api: Api) {
@@ -48,6 +51,33 @@ class ProgressRepository(private val api: Api) {
         var recap: Recap? = null
         val error = errorOf { recap = api.recap(period) }
         return RecapResult(recap, error)
+    }
+
+    suspend fun evolution(): EvolutionResult {
+        var items = emptyList<ScoreSeries>()
+        val error = errorOf { items = api.evolution() }
+        return EvolutionResult(items, error)
+    }
+
+    suspend fun comparableFriends(gameId: Int): ComparedFriendsResult {
+        var items = emptyList<ComparedFriend>()
+        val error = errorOf { items = api.comparableFriends(gameId) }
+        return ComparedFriendsResult(items, error)
+    }
+
+    suspend fun compare(gameId: Int, friendId: Int): ComparisonResult {
+        var comparison: Comparison? = null
+        val error = errorOf { comparison = api.compare(gameId, friendId) }
+        return ComparisonResult(comparison, error)
+    }
+
+    suspend fun setFriendNotify(friendId: Int, on: Boolean): String? = errorOf { api.setFriendNotify(friendId, on) }
+
+    /** Novidades de amigos que ainda não viraram aviso no celular, da mais antiga para a mais nova. */
+    suspend fun news(afterId: Int): List<Notice> {
+        var items = emptyList<Notice>()
+        errorOf { items = api.notifications() }
+        return items.filter { it.id > afterId && !it.read && it.type in listOf("FRIEND_UNLOCK", "FRIEND", "REACTION") }.reversed()
     }
 
     suspend fun suggestions(): SuggestionsResult {

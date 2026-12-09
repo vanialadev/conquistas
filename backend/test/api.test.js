@@ -89,7 +89,7 @@ test('conectar loja grava o token cifrado e isola cada usuário', async () => {
   assert.equal((await call('POST', '/connections/PLAYSTATION/sync', undefined, ana.token)).statusCode, 200);
   assert.equal((await call('GET', '/achievements/PLAYSTATION', undefined, ana.token)).json().length, 2);
   assert.equal((await call('GET', '/achievements/PLAYSTATION', undefined, bia.token)).json().length, 0);
-  assert.equal((await call('POST', '/connections/STEAM', { credential: 'x' }, ana.token)).statusCode, 400);
+  assert.equal((await call('POST', '/connections/EPIC', { credential: 'x' }, ana.token)).statusCode, 400);
 });
 
 test('chave recusada pela loja não grava nada nem derruba o login', async () => {

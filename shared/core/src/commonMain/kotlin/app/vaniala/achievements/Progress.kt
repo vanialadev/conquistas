@@ -64,6 +64,7 @@ data class Notice(val id: Int, val type: String, val message: String, val read: 
             "GOAL" -> "🎯"
             "LEVEL" -> "⭐"
             "REACTION" -> "👏"
+            "FRIEND_UNLOCK" -> "🏆"
             else -> "⏰"
         }
 }
@@ -131,4 +132,43 @@ data class Recap(
 data class Suggestion(val id: Int, val store: Store, val title: String, val unlocked: Int, val total: Int, val image: String = "") {
     val progress: Float get() = if (total > 0) unlocked.toFloat() / total else 0f
     val summary: String get() = "${store.shortTitle} · faltam ${total - unlocked} de $total"
+}
+
+@Serializable
+data class ComparedFriend(val id: Int, val name: String, val avatar: String = "", val photo: String = "", val unlocked: Int, val total: Int) {
+    val summary: String get() = if (total > 0) "$unlocked/$total" else "$unlocked desbloqueadas"
+}
+
+@Serializable
+data class ComparedAchievement(val name: String, val image: String = "", val mine: Boolean, val theirs: Boolean) {
+    val summary: String
+        get() = when {
+            mine && theirs -> "Os dois têm"
+            mine -> "Só você"
+            theirs -> "Só quem você compara"
+            else -> "Ninguém ainda"
+        }
+}
+
+@Serializable
+data class Comparison(val friend: ComparedFriend, val items: List<ComparedAchievement> = emptyList(), val note: String? = null)
+
+@Serializable
+data class ScorePoint(val day: String, val value: Int) {
+    val date: String get() = "${day.substring(8, 10)}/${day.substring(5, 7)}"
+}
+
+@Serializable
+data class ScoreSeries(val store: Store, val unit: String, val points: List<ScorePoint>) {
+    val current: Int get() = points.lastOrNull()?.value ?: 0
+    val gained: Int get() = current - (points.firstOrNull()?.value ?: 0)
+    val summary: String
+        get() = "${thousands(current)} $unit" + if (points.size > 1) " · +${thousands(gained)} desde ${points.first().date}" else ""
+}
+
+/** 12450 -> "12.450". */
+fun thousands(value: Int): String {
+    val digits = kotlin.math.abs(value).toString()
+    val grouped = digits.reversed().chunked(3).joinToString(".").reversed()
+    return if (value < 0) "-$grouped" else grouped
 }

@@ -75,7 +75,7 @@ private fun encodePhoto(context: Context, uri: Uri): String? = runCatching {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ProfileScreen(session: Session, onWishlist: () -> Unit, onNotifications: () -> Unit, onQuests: () -> Unit) {
+fun ProfileScreen(session: Session, onWishlist: () -> Unit, onNotifications: () -> Unit, onQuests: () -> Unit, onPremium: () -> Unit) {
     var name by remember { mutableStateOf("") }
     var nickname by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -123,6 +123,9 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit, onNotifications: () 
             }
         }
         session.progress?.let { LevelCard(it, onQuests) }
+        Item(if (session.billing.premium) "Premium ativo" else "Assinar Premium", { Text("⭐") }, onPremium) {
+            Hint(if (session.billing.premium) "Sem anúncios. Gerenciar assinatura" else "Sem anúncios · 14 dias grátis")
+        }
         val unread = session.progress?.unread ?: 0
         Item(
             "Notificações",
@@ -165,6 +168,11 @@ fun ProfileScreen(session: Session, onWishlist: () -> Unit, onNotifications: () 
                 ) { Text(mode.title) }
             }
         }
+        Item(
+            "Tema segue a loja aberta",
+            leading = {},
+            trailing = { androidx.compose.material3.Switch(session.themeFollowsStore, { session.chooseThemeFollowsStore(it) }) },
+        ) { Hint("Telas de uma loja usam as cores dela. No resto vale o tema acima.") }
         if (hasBiometrics(context)) {
             Item(
                 "Entrar com digital ou rosto",

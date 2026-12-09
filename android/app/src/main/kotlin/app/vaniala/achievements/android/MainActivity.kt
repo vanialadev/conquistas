@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -29,6 +31,7 @@ class Session(application: Application) : AndroidViewModel(application) {
     val achievements = AchievementsRepository(api)
     val community = CommunityRepository(api)
     val game = ProgressRepository(api)
+    val billing = Billing(application)
     /** Nível, missões e notificações não lidas. */
     var progress by mutableStateOf<PlayerProgress?>(null)
         private set
@@ -95,6 +98,13 @@ class Session(application: Application) : AndroidViewModel(application) {
         private set
     var darkMode by mutableStateOf(DarkMode.entries.firstOrNull { it.name == prefs.getString("mode", null) } ?: DarkMode.SYSTEM)
         private set
+    var themeFollowsStore by mutableStateOf(prefs.getBoolean("seguirLoja", true))
+        private set
+
+    fun chooseThemeFollowsStore(on: Boolean) {
+        themeFollowsStore = on
+        prefs.edit().putBoolean("seguirLoja", on).apply()
+    }
     /** A animação do troféu roda ao abrir o app já logado e logo depois de entrar. */
     var introShown by mutableStateOf(false)
 
@@ -143,6 +153,9 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val session = ViewModelProvider(this)[Session::class.java]
+        startAds(this)
+        // Confere na Google Play se a assinatura continua valendo.
+        lifecycleScope.launch { session.billing.refresh() }
         setContent { App(session) }
     }
 

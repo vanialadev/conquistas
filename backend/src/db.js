@@ -109,6 +109,22 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, dedupe)
 );
+-- Pontuação própria de cada loja (Gamerscore, troféus, pontos), em JSON.
+ALTER TABLE connections ADD COLUMN IF NOT EXISTS score text NOT NULL DEFAULT '';
+CREATE TABLE IF NOT EXISTS score_history (
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  store   text NOT NULL,
+  day     date NOT NULL,
+  unit    text NOT NULL,
+  value   integer NOT NULL,
+  PRIMARY KEY (user_id, store, day)
+);
+-- Amigos de quem a pessoa não quer aviso de conquista.
+CREATE TABLE IF NOT EXISTS friend_mutes (
+  user_id   integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  friend_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, friend_id)
+);
 CREATE INDEX IF NOT EXISTS games_user_store ON games (user_id, store);
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash text PRIMARY KEY,

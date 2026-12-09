@@ -1,4 +1,5 @@
 import SwiftUI
+import Shared
 
 private func adaptive(_ light: UInt32, _ dark: UInt32) -> Color {
     Color(uiColor: UIColor { traits in
@@ -19,7 +20,7 @@ struct Palette {
 }
 
 enum AppTheme: String, CaseIterable, Identifiable {
-    case nintendo, playstation, xbox, retro
+    case nintendo, playstation, xbox, retro, steam
 
     var id: String { rawValue }
 
@@ -29,6 +30,7 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .playstation: "PlayStation"
         case .xbox: "Xbox"
         case .retro: "RetroArch"
+        case .steam: "Steam"
         }
     }
 
@@ -46,6 +48,9 @@ enum AppTheme: String, CaseIterable, Identifiable {
         case .retro:
             Palette(tint: adaptive(0x1F4FD8, 0xFFD93D), background: adaptive(0xFFF1BD, 0x0D1636),
                     card: adaptive(0xFFFDF4, 0x182352), swatch: Color(argb: 0xFF1F4FD8), accent: Color(argb: 0xFFFFD93D))
+        case .steam:
+            Palette(tint: adaptive(0x1B6FA8, 0x66C0F4), background: adaptive(0xE4EFF7, 0x0E161E),
+                    card: adaptive(0xFFFFFF, 0x182430), swatch: Color(argb: 0xFF1B6FA8), accent: Color(argb: 0xFF66C0F4))
         }
     }
 }
@@ -75,4 +80,41 @@ enum Appearance: String, CaseIterable, Identifiable {
             scene.windows.forEach { $0.overrideUserInterfaceStyle = style }
         }
     }
+}
+
+private struct ShownThemeKey: EnvironmentKey {
+    static let defaultValue: AppTheme? = nil
+}
+
+extension EnvironmentValues {
+    /// Tema da loja da tela aberta. nil: vale o favorito.
+    var shownTheme: AppTheme? {
+        get { self[ShownThemeKey.self] }
+        set { self[ShownThemeKey.self] = newValue }
+    }
+}
+
+private struct StoreThemed: ViewModifier {
+    @EnvironmentObject private var session: Session
+    let store: Store?
+
+    func body(content: Content) -> some View {
+        let theme: AppTheme? = session.themeFollowsStore ? store.map { store in
+            switch store {
+            case .xbox: .xbox
+            case .playstation: .playstation
+            case .nintendo: .nintendo
+            case .steam: .steam
+            default: .retro
+            }
+        } : nil
+        content
+            .environment(\.shownTheme, theme)
+            .tint((theme ?? session.theme).palette.tint)
+    }
+}
+
+extension View {
+    /// Telas de uma loja usam as cores dela, se a pessoa deixou ligado.
+    func storeTheme(_ store: Store?) -> some View { modifier(StoreThemed(store: store)) }
 }

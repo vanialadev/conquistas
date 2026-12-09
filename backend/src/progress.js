@@ -2,6 +2,7 @@
 // Registrado dentro das rotas com login (request.account).
 import { dayOf } from './community.js';
 import { gameStatus } from './games.js';
+import { STORES } from './stores.js';
 
 // Quanto vale cada coisa. Jogos preenchidos à mão não pontuam, para ninguém inventar XP.
 const XP = { achievement: 10, completed: 200, platinum: 100, playDay: 15, goal: 300 };
@@ -47,6 +48,34 @@ const addEvent = (db, userId, type, { store = '', title = '', amount = 0 } = {})
   db.query('INSERT INTO events (user_id, type, store, title, amount, day) VALUES ($1, $2, $3, $4, $5, $6)',
     [userId, type, store, title, amount, dayOf(new Date())]);
 
+const FRIENDS = `SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END AS id
+  FROM friendships WHERE accepted AND (requester_id = $1 OR addressee_id = $1)`;
+
+/** Avisa os amigos que não silenciaram a pessoa. Uma vez por jogo por dia. */
+async function tellFriends(db, userId, title, amount) {
+  const { rows } = await db.query(
+    `SELECT f.id FROM (${FRIENDS}) f WHERE NOT EXISTS (SELECT 1 FROM friend_mutes m WHERE m.user_id = f.id AND m.friend_id = $1)`, [userId]);
+  if (!rows.length) return;
+  const message = `${await displayName(db, userId)} desbloqueou ${amount} ${amount === 1 ? 'conquista' : 'conquistas'} em ${title}.`;
+  for (const { id } of rows) await notify(db, id, 'FRIEND_UNLOCK', message, `unlock:${userId}:${dayOf(new Date())}:${title}`);
+}
+
+/** Guarda quanto a pessoa tem hoje em uma loja, para o gráfico de evolução. */
+export async function snapshot(db, userId, store) {
+  const { rows } = await db.query(
+    `SELECT c.score, (SELECT coalesce(sum(unlocked), 0) FROM games g WHERE g.user_id = c.user_id AND g.store = c.store)::int AS achievements
+     FROM connections c WHERE c.user_id = $1 AND c.store = $2`, [userId, store]);
+  if (!rows.length) return;
+  const score = rows[0].score ? JSON.parse(rows[0].score) : null;
+  const [unit, value] = store === 'XBOX' && score?.gamerscore != null ? ['Gamerscore', score.gamerscore]
+    : store === 'RETROARCH' && score?.points != null ? ['pontos', score.points]
+      : [store === 'PLAYSTATION' ? 'troféus' : 'conquistas', rows[0].achievements];
+  await db.query(
+    `INSERT INTO score_history (user_id, store, day, unit, value) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (user_id, store, day) DO UPDATE SET unit = $4, value = $5`,
+    [userId, store, dayOf(new Date()), unit, value]);
+}
+
 /** Compara o que havia com o que a loja mandou agora. A primeira importação não conta como novidade. */
 export async function recordSync(db, userId, store, before, games) {
   if (!before.length) return;
@@ -57,6 +86,7 @@ export async function recordSync(db, userId, store, before, games) {
     const amount = game.unlocked - (old?.unlocked ?? 0);
     if (amount <= 0) continue;
     await addEvent(db, userId, 'UNLOCKED', { store, title: game.title, amount });
+    await tellFriends(db, userId, game.title, amount);
     const complete = game.total > 0 && game.unlocked >= game.total;
     if (complete && !(old && old.total > 0 && old.unlocked >= old.total)) {
       await addEvent(db, userId, 'COMPLETED', { store, title: game.title });
@@ -306,6 +336,31 @@ export function progressRoutes(app, { db }) {
       topGame: top?.[0] ?? '',
       topGameDays: top?.[1] ?? 0,
     };
+  });
+
+  // Evolução de cada loja desde a primeira sincronização registrada.
+  app.get('/evolution', async ({ account }) => {
+    const { rows: stores } = await db.query('SELECT store FROM connections WHERE user_id = $1', [account.id]);
+    for (const { store } of stores) await snapshot(db, account.id, store);
+    const { rows } = await db.query(
+      "SELECT store, unit, value, to_char(day, 'YYYY-MM-DD') AS day FROM score_history WHERE user_id = $1 ORDER BY day", [account.id]);
+    return STORES.flatMap((store) => {
+      const own = rows.filter((row) => row.store === store);
+      if (!own.length) return [];
+      // Se a unidade mudou no caminho, vale a mais recente: não dá para misturar na mesma linha.
+      const { unit } = own.at(-1);
+      return [{ store, unit, points: own.filter((row) => row.unit === unit).slice(-180).map(({ day, value }) => ({ day, value })) }];
+    });
+  });
+
+  app.put('/friends/:id/notify', {
+    schema: { params: idParam, body: { type: 'object', required: ['on'], properties: { on: { type: 'boolean' } } } },
+  }, async ({ account, params, body }, reply) => {
+    const { rows } = await db.query(`SELECT 1 FROM (${FRIENDS}) f WHERE f.id = $2`, [account.id, params.id]);
+    if (!rows.length) return reply.code(404).send({ error: 'Vocês não são amigos.' });
+    await db.query(body.on ? 'DELETE FROM friend_mutes WHERE user_id = $1 AND friend_id = $2'
+      : 'INSERT INTO friend_mutes (user_id, friend_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [account.id, params.id]);
+    return reply.code(204).send();
   });
 
   // "O que jogar agora?": começados e mais perto de 100%.

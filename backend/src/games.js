@@ -17,6 +17,21 @@ export function gameStatus({ unlocked, total, last_played: lastPlayed, mark }, n
   return unlocked > 0 ? 'STARTED' : 'NEVER';
 }
 
+const number = (value) => Number(value).toLocaleString('pt-BR');
+
+/** Como cada loja conta: Gamerscore no Xbox, troféus por tipo na PlayStation (nunca somados) e pontos no RetroAchievements. */
+export function scoreText(store, score) {
+  if (!score) return '';
+  if (store === 'XBOX' && score.gamerscore != null) return `${number(score.gamerscore)} G`;
+  if (store === 'RETROARCH' && score.points != null) return `${number(score.points)} pts`;
+  if (store === 'PLAYSTATION') {
+    const types = [['platinum', 'platina'], ['gold', 'ouro'], ['silver', 'prata'], ['bronze', 'bronze']]
+      .filter(([key]) => score[key] != null).map(([key, name]) => `${number(score[key])} ${name}`);
+    return [score.level != null ? `Nível ${number(score.level)}` : '', ...types].filter(Boolean).join(' · ');
+  }
+  return '';
+}
+
 export function groupLibrary(rows) {
   const groups = new Map();
   for (const row of rows) {

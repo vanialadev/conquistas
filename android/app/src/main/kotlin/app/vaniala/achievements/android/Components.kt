@@ -150,3 +150,8 @@ fun rememberAction(): Action {
     val scope = rememberCoroutineScope()
     return remember { Action { block -> scope.launch { block() } } }
 }
+
+/** Etiqueta pequena, como "Ultra rara". */
+@Composable
+fun Tag(text: String) =
+    Text(text, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)

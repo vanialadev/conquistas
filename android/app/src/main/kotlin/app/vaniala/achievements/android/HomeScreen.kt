@@ -71,6 +71,7 @@ fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> 
         Item("Metas de platina", { Text("🎯") }, { go("goals") }) { Hint("Jogos que você quer completar") }
         Item("O que jogar agora?", { Text("🎮") }, { go("suggestions") }) { Hint("Os mais perto de 100%") }
         Item("Retrospectiva", { Text("📊") }, { go("recap") }) { Hint("Seu mês e seu ano, para compartilhar") }
+        Item("Evolução", { Text("📈") }, { go("evolution") }) { Hint("Gamerscore, troféus e pontos no tempo") }
         Item("Calendário", { Icon(Icons.Default.DateRange, null) }, onCalendar) { Hint("Os dias em que você jogou") }
         val playing = Library.filter(games, "", null, GameStatus.PLAYING).take(3)
         if (playing.isNotEmpty()) {
@@ -79,7 +80,12 @@ fun HomeScreen(session: Session, onOpen: (Connection) -> Unit, onGame: (Int) -> 
         }
         if (result != null) Header("Suas contas")
         result?.items?.forEach { connection ->
-            Item(connection.store.title, { StoreBadge(connection.store) }, { onOpen(connection) }) { Hint(connection.status) }
+            Item(connection.store.title, { StoreBadge(connection.store) }, { onOpen(connection) }) {
+                Column {
+                    Hint(connection.details)
+                    if (connection.unofficial) Tag("Beta não oficial")
+                }
+            }
         }
     }
 }
@@ -104,6 +110,7 @@ fun AccountScreen(session: Session, store: Store, onBack: () -> Unit, onManage: 
         if (connection != null) {
             Stats(games.size.toString() to "jogos", connection.achievements.toString() to "conquistas", Library.completed(games).toString() to "100%")
         }
+        connection?.score?.takeIf { it.isNotEmpty() }?.let { Note(it) }
         ErrorText(action.error ?: session.library?.error)
         if (store == Store.NINTENDO) {
             MainButton("Importar ou adicionar jogo", onClick = onManage)
@@ -112,7 +119,7 @@ fun AccountScreen(session: Session, store: Store, onBack: () -> Unit, onManage: 
         }
         if (session.library?.error == null && games.isEmpty() && !action.busy) Note("Nenhum jogo por aqui ainda.")
         games.forEach { game -> GameItem(game) { onGame(game.copies.first().id) } }
-        if (store != Store.NINTENDO) Link("Trocar a chave", onManage)
+        if (store != Store.NINTENDO) Link(if (store == Store.STEAM) "Trocar o perfil" else "Trocar a chave", onManage)
         Link("Desconectar") { action.run(onSuccess = onBack) { session.stores.disconnect(store) ?: session.refresh() } }
     }
 }

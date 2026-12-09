@@ -20,6 +20,10 @@ final class Session: ObservableObject {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") }
     }
     private let saved = KeychainStore(account: "credentials")
+    let premium = Premium()
+    @Published var themeFollowsStore = UserDefaults.standard.object(forKey: "themeFollowsStore") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(themeFollowsStore, forKey: "themeFollowsStore") }
+    }
     /// Pedir Face ID ao abrir e guardar o login para entrar sem digitar. Ligado por padrão.
     @Published var biometricsOn = UserDefaults.standard.object(forKey: "biometrics") as? Bool ?? true {
         didSet {
@@ -140,10 +144,16 @@ struct ConquistasApp: App {
                 }
             }
             .environmentObject(session)
+            .environmentObject(session.premium)
+            .task { startAds() }
             .tint(session.theme.palette.tint)
             .onAppear { session.appearance.apply() }
-            .onChange(of: scenePhase) { session.scene(scenePhase) }
+            .onChange(of: scenePhase) {
+                session.scene(scenePhase)
+                if scenePhase == .background { Reminders.scheduleNews() }
+            }
             .onChange(of: session.appearance) { session.appearance.apply() }
         }
+        .backgroundTask(.appRefresh(Reminders.newsTask)) { await Reminders.checkNews() }
     }
 }

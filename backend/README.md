@@ -34,7 +34,11 @@ npm test
 | `GET /notifications` · `POST /notifications/read` | central de notificações |
 | `GET /feed` · `PUT /feed/:id/reaction` `{reaction}` | mural dos amigos (`TROPHY`, `FIRE`, `CLAP` ou vazio) |
 | `GET /recap?period=AAAA-MM` ou `AAAA` | retrospectiva |
+| `POST /connections/STEAM` `{credential: link ou ID do perfil}` | conecta a Steam; precisa de `STEAM_API_KEY` no servidor |
 | `GET /suggestions` | o que jogar agora (mais perto de 100%) |
+| `GET /evolution` | histórico diário de cada loja, para o gráfico |
+| `GET /games/:id/compare` · `GET /games/:id/compare/:friendId` | quem mais tem o jogo · conquista por conquista |
+| `PUT /friends/:id/notify` `{on}` | liga ou desliga o aviso de conquistas desse amigo |
 
 ## Níveis e pontos
 

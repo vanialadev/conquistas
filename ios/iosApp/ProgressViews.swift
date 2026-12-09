@@ -204,14 +204,14 @@ struct NotificationsView: View {
     var body: some View {
         Screen(title: "Notificações") {
             Section {
-                Toggle("Lembretes no celular", isOn: Binding(get: { reminders }, set: { on in
+                Toggle("Avisos no celular", isOn: Binding(get: { reminders }, set: { on in
                     Task { @MainActor in
                         reminders = await Reminders.choose(on)
                         _ = await session.refreshProgress()
                     }
                 }))
             } footer: {
-                Text("Avisa quando uma meta está para vencer ou depois de 3 dias sem abrir o app. Precisa da permissão de notificações.")
+                Text("Metas para vencer, 3 dias sem abrir o app e novidades de amigos (o iPhone decide quando conferir, pode demorar horas). Precisa da permissão de notificações.")
             }
             ErrorText(message: error)
             if notices == nil && error == nil { ProgressView().frame(maxWidth: .infinity) }
