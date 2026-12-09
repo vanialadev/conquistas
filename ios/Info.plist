@@ -2,26 +2,35 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>NSFaceIDUsageDescription</key>
-    <string>Usar o Face ID para entrar no Conquistas sem digitar a senha.</string>
-    <key>UIBackgroundModes</key>
-    <array>
-        <string>fetch</string>
-    </array>
-    <key>BGTaskSchedulerPermittedIdentifiers</key>
-    <array>
-        <string>app.vaniala.achievements.news</string>
-    </array>
-    <key>GADApplicationIdentifier</key>
-    <string>$(ADMOB_APP_ID)</string>
-    <key>ADMOB_BANNER_ID</key>
-    <string>$(ADMOB_BANNER_ID)</string>
-    <key>API_URL</key>
-    <string>$(API_URL)</string>
-    <key>NSAppTransportSecurity</key>
-    <dict>
-        <key>NSAllowsLocalNetworking</key>
-        <true/>
-    </dict>
+	<key>ADMOB_BANNER_ID</key>
+	<string>$(ADMOB_BANNER_ID)</string>
+	<key>API_URL</key>
+	<string>$(API_URL)</string>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>app.vaniala.achievements.news</string>
+	</array>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.515724012365-gq7pu0jas8a9avgbam65k33ahlt61455</string>
+			</array>
+		</dict>
+	</array>
+	<key>GADApplicationIdentifier</key>
+	<string>$(ADMOB_APP_ID)</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSFaceIDUsageDescription</key>
+	<string>Usar o Face ID para entrar no Conquistas sem digitar a senha.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+	</array>
 </dict>
 </plist>
