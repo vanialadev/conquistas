@@ -9,7 +9,9 @@ import { levelOf, xpForLevel } from '../src/progress.js';
 let db, app;
 // Quanto a loja falsa vai devolver em cada sincronização.
 let unlocked = 5;
-const store = async () => [{ title: 'Jogo C', unlocked, total: 10, platinum: unlocked === 10, externalId: 'c', lastPlayed: unlocked === 10 ? new Date().toISOString() : null }];
+const list = async () => [{ name: 'Primeira', unlocked: true, image: '' }, { name: 'Segunda', unlocked: false, image: '' }];
+const games = async () => [{ title: 'Jogo C', unlocked, total: 10, platinum: unlocked === 10, externalId: 'c', lastPlayed: unlocked === 10 ? new Date().toISOString() : null }];
+const store = async () => Object.assign(await games(), { score: { gamerscore: unlocked * 1000 } });
 
 before(async () => {
   db = await openDb({ url: process.env.TEST_DATABASE_URL });
@@ -19,7 +21,7 @@ before(async () => {
     jwtSecret: randomBytes(32).toString('hex'),
     tokenKey: randomBytes(32).toString('hex'),
     authLimit: 1000,
-    providers: { XBOX: store, PLAYSTATION: store, RETROARCH: store, achievements: {} },
+    providers: { XBOX: store, PLAYSTATION: store, RETROARCH: store, achievements: { XBOX: list } },
   });
 });
 after(async () => {
@@ -101,4 +103,42 @@ test('jogo preenchido à mão não rende XP', async () => {
   const before = (await call('GET', '/progress', undefined, token)).body.xp;
   await call('POST', '/games/manual', { title: 'Inventado', unlocked: 1000, total: 1000 }, token);
   assert.equal((await call('GET', '/progress', undefined, token)).body.xp, before);
+});
+
+test('pontuação da loja, evolução, comparação e aviso de amigo', async () => {
+  const eva = await newUser('Eva');
+  const gil = await newUser('Gil');
+  const code = (await call('GET', '/friends', undefined, gil)).body.code;
+  await call('POST', '/friends', { code }, eva);
+  const { id: evaId } = (await call('GET', '/friends', undefined, gil)).body.requests[0];
+  await call('POST', `/friends/${evaId}/accept`, undefined, gil);
+  const { id: gilId } = (await call('GET', '/friends', undefined, eva)).body.friends[0];
+
+  unlocked = 5;
+  await call('POST', '/connections/XBOX', { credential: 'chave' }, eva);
+  await call('POST', '/connections/XBOX', { credential: 'chave' }, gil);
+  const xbox = (await call('GET', '/connections', undefined, eva)).body.find((item) => item.store === 'XBOX');
+  assert.equal(xbox.score, '5.000 G');
+  const [series] = (await call('GET', '/evolution', undefined, eva)).body;
+  assert.deepEqual([series.store, series.unit, series.points.at(-1).value], ['XBOX', 'Gamerscore', 5000]);
+
+  const game = (await call('GET', '/library', undefined, eva)).body[0].copies[0];
+  assert.equal((await call('GET', `/games/${game.id}/compare`, undefined, eva)).body[0].name, 'Gil');
+  const compared = (await call('GET', `/games/${game.id}/compare/${gilId}`, undefined, eva)).body;
+  assert.deepEqual(compared.items[0], { name: 'Primeira', image: '', mine: true, theirs: true });
+  assert.equal((await call('GET', `/games/${game.id}/compare/999999`, undefined, eva)).status, 404);
+
+  unlocked = 6;
+  await call('POST', '/connections/XBOX/sync', undefined, eva);
+  const unlocks = async () => (await call('GET', '/notifications', undefined, gil)).body.filter((item) => item.type === 'FRIEND_UNLOCK');
+  assert.match((await unlocks())[0].message, /Eva desbloqueou 1 conquista em Jogo C/);
+
+  assert.equal((await call('PUT', `/friends/${evaId}/notify`, { on: false }, gil)).status, 204);
+  assert.equal((await call('GET', `/friends/${evaId}`, undefined, gil)).body.notify, false);
+  await call('DELETE', '/connections/XBOX', undefined, eva);
+  unlocked = 5;
+  await call('POST', '/connections/XBOX', { credential: 'chave' }, eva);
+  unlocked = 8;
+  await call('POST', '/connections/XBOX/sync', undefined, eva);
+  assert.equal((await unlocks()).length, 1);
 });

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -100,6 +101,8 @@ private fun MainNav(session: Session) {
     Scaffold(
         bottomBar = {
             if (tabs.any { it.first == route }) {
+                Column {
+                if (!session.billing.premium) AdBanner()
                 NavigationBar {
                     tabs.forEach { (tab, title, icon) ->
                         NavigationBarItem(
@@ -109,6 +112,7 @@ private fun MainNav(session: Session) {
                             label = { Text(title) },
                         )
                     }
+                }
                 }
             }
         },
@@ -135,6 +139,7 @@ private fun MainNav(session: Session) {
                     onWishlist = { nav.navigate("wishlist") },
                     onNotifications = { nav.navigate("notifications") },
                     onQuests = { nav.navigate("quests") },
+                    onPremium = { nav.navigate("premium") },
                 )
             }
             composable("notifications") { NotificationsScreen(session, back) }
@@ -142,25 +147,33 @@ private fun MainNav(session: Session) {
             composable("goals") { GoalsScreen(session, back) { nav.navigate("suggestions") } }
             composable("suggestions") { SuggestionsScreen(session, back, ::openGame) }
             composable("recap") { RecapScreen(session, back) }
+            composable("premium") { PremiumScreen(session, back) }
+            composable("evolution") { EvolutionScreen(session, back) }
+            composable("compare/{id}") { entry -> CompareScreen(session, entry.arguments!!.getString("id")!!.toInt(), back) }
             composable("wishlist") { WishlistScreen(session, back) }
             composable("calendar") { CalendarScreen(session, back) }
             composable("friends") { FriendsScreen(session) { nav.navigate("friend/$it") } }
             composable("friend/{id}") { entry -> FriendScreen(session, entry.arguments!!.getString("id")!!.toInt(), back) }
             composable("connect/{store}") { entry ->
                 val store = Store.valueOf(entry.arguments!!.getString("store")!!)
-                when (store) {
-                    Store.XBOX -> XboxScreen(session, back) { showAccount(store) }
-                    Store.PLAYSTATION -> PlayStationScreen(session, back) { showAccount(store) }
-                    Store.NINTENDO -> SwitchScreen(session, back) { showAccount(store) }
-                    Store.RETROARCH -> RetroArchScreen(session, back) { showAccount(store) }
+                StoreTheme(session, store) {
+                    when (store) {
+                        Store.XBOX -> XboxScreen(session, back) { showAccount(store) }
+                        Store.PLAYSTATION -> PlayStationScreen(session, back) { showAccount(store) }
+                        Store.NINTENDO -> SwitchScreen(session, back) { showAccount(store) }
+                        Store.RETROARCH -> RetroArchScreen(session, back) { showAccount(store) }
+                        Store.STEAM -> SteamScreen(session, back) { showAccount(store) }
+                    }
                 }
             }
             composable("account/{store}") { entry ->
                 val store = Store.valueOf(entry.arguments!!.getString("store")!!)
-                AccountScreen(session, store, onBack = back, onManage = { nav.navigate("connect/${store.name}") }, onGame = ::openGame)
+                StoreTheme(session, store) {
+                    AccountScreen(session, store, onBack = back, onManage = { nav.navigate("connect/${store.name}") }, onGame = ::openGame)
+                }
             }
             composable("game/{id}") { entry ->
-                GameScreen(session, entry.arguments!!.getString("id")!!.toInt(), onBack = back)
+                GameScreen(session, entry.arguments!!.getString("id")!!.toInt(), onBack = back) { nav.navigate("compare/$it") }
             }
         }
     }

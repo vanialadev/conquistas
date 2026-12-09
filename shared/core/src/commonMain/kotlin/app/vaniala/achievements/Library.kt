@@ -48,7 +48,20 @@ data class Achievement(
     val unlockedAt: String? = null,
     val rarity: Double? = null,
     val image: String = "",
+    val points: Int? = null,
+    val trophy: String = "",
 ) {
+    /** Menos de 5% dos jogadores têm. */
+    val ultraRare: Boolean get() = rarity != null && rarity < 5.0
+
+    /** Quanto vale na loja: "+30 G", "+10 pts" ou o tipo do troféu. */
+    fun reward(store: Store?): String = when {
+        trophy.isNotEmpty() -> "Troféu de " + mapOf("bronze" to "bronze", "silver" to "prata", "gold" to "ouro", "platinum" to "platina")[trophy]
+        points == null -> ""
+        store == Store.XBOX -> "+$points G"
+        else -> "+$points pts"
+    }
+
     val details: String
         get() = listOfNotNull(
             if (unlocked) unlockedAt?.let { "Desbloqueada em ${shortDate(it)}" } ?: "Desbloqueada" else "Bloqueada",

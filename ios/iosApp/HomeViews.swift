@@ -2,7 +2,10 @@ import SwiftUI
 import Shared
 
 struct MainView: View {
+    @EnvironmentObject var premium: Premium
+
     var body: some View {
+        VStack(spacing: 0) {
         TabView {
             NavigationStack { HomeView() }
                 .tabItem { Label("Início", systemImage: "house") }
@@ -15,6 +18,9 @@ struct MainView: View {
             NavigationStack { ProfileView() }
                 .tabItem { Label("Perfil", systemImage: "person.crop.circle") }
         }
+        if !premium.active { AdBanner().frame(height: 50) }
+        }
+        .task { await premium.refresh() }
     }
 }
 
@@ -44,6 +50,7 @@ struct HomeView: View {
             NavigationLink { GoalsView() } label: { Label("Metas de platina", systemImage: "target") }
             NavigationLink { SuggestionsView() } label: { Label("O que jogar agora?", systemImage: "gamecontroller") }
             NavigationLink { RecapView() } label: { Label("Retrospectiva", systemImage: "chart.bar") }
+            NavigationLink { EvolutionView() } label: { Label("Evolução", systemImage: "chart.line.uptrend.xyaxis") }
             NavigationLink { CalendarView() } label: { Label("Calendário", systemImage: "calendar") }
             if !playing.isEmpty {
                 Section("Continuar jogando") {
@@ -64,7 +71,8 @@ struct HomeView: View {
                                 StoreBadge(store: connection.store)
                                 VStack(alignment: .leading) {
                                     Text(connection.store.title)
-                                    Hint(connection.status)
+                                    Hint(connection.details)
+                                    if connection.unofficial { SmallTag("Beta não oficial") }
                                 }
                             }
                         }
@@ -98,14 +106,17 @@ struct StoreView: View {
     @State private var managing = false
 
     var body: some View {
-        if connected && !managing {
-            AccountView(store: store) { managing = true }
-        } else {
-            ConnectView(store: store) {
-                connected = true
-                managing = false
+        Group {
+            if connected && !managing {
+                AccountView(store: store) { managing = true }
+            } else {
+                ConnectView(store: store) {
+                    connected = true
+                    managing = false
+                }
             }
         }
+        .storeTheme(store)
     }
 }
 
@@ -133,6 +144,7 @@ struct AccountView: View {
                 Stat(value: "\(session.connections.first { $0.store == store }?.achievements ?? 0)", name: "conquistas")
                 Stat(value: "\(Library.shared.completed(games: games))", name: "100%")
             }
+            if let score = session.connections.first(where: { $0.store == store })?.score, !score.isEmpty { Note(text: score) }
             ErrorText(message: error)
             Section {
                 ForEach(games, id: \.title) { game in
@@ -145,7 +157,7 @@ struct AccountView: View {
                 if store != .nintendo { Text("Puxe para baixo para atualizar.") }
             }
             Section {
-                Button(store == .nintendo ? "Importar ou adicionar jogo" : "Trocar a chave", action: onManage)
+                Button(store == .nintendo ? "Importar ou adicionar jogo" : store == .steam ? "Trocar o perfil" : "Trocar a chave", action: onManage)
                 Button("Desconectar", role: .destructive) { confirming = true }
             }
         }

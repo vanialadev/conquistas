@@ -1,6 +1,6 @@
 import { communityRoutes, recordPlay } from './community.js';
-import { groupLibrary, titleKey } from './games.js';
-import { recordSync, progressRoutes, refreshProgress } from './progress.js';
+import { groupLibrary, scoreText, titleKey } from './games.js';
+import { displayName, recordSync, progressRoutes, refreshProgress, snapshot } from './progress.js';
 import { parseTrophyNx, ProviderError } from './providers.js';
 import { ONLINE_STORES, STORES } from './stores.js';
 
@@ -25,7 +25,7 @@ export async function libraryRoutes(app, { db, vault, providers }) {
   });
 
   async function connections(userId) {
-    const { rows: connected } = await db.query('SELECT store FROM connections WHERE user_id = $1', [userId]);
+    const { rows: connected } = await db.query('SELECT store, score FROM connections WHERE user_id = $1', [userId]);
     const { rows: totals } = await db.query(
       `SELECT store, sum(unlocked)::int AS achievements, (count(*) FILTER (WHERE platinum))::int AS platinums
        FROM games WHERE user_id = $1 GROUP BY store`,
@@ -33,9 +33,12 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     );
     return STORES.map((store) => {
       const total = totals.find((row) => row.store === store);
+      const own = connected.find((row) => row.store === store);
+      const score = scoreText(store, own?.score ? JSON.parse(own.score) : null);
       return {
         store,
-        connected: connected.some((row) => row.store === store),
+        connected: Boolean(own),
+        ...(score && { score }),
         achievements: total?.achievements ?? 0,
         platinums: total?.platinums ?? 0,
       };
@@ -73,7 +76,12 @@ export async function libraryRoutes(app, { db, vault, providers }) {
       // Só algumas lojas informam tempo e últimas partidas (hoje, a PlayStation).
       for (const session of games.sessions ?? []) await recordPlay(tx, userId, store, session.title, session.lastPlayed);
       await tx.query('UPDATE connections SET play_minutes = $3 WHERE user_id = $1 AND store = $2', [userId, store, games.playMinutes ?? null]);
+      // Sem pontuação nova (a loja falhou nesse extra), fica a anterior.
+      if (games.score) {
+        await tx.query('UPDATE connections SET score = $3 WHERE user_id = $1 AND store = $2', [userId, store, JSON.stringify(games.score)]);
+      }
     });
+    await snapshot(db, userId, store);
     await refreshProgress(db, userId);
   };
 
@@ -154,6 +162,7 @@ export async function libraryRoutes(app, { db, vault, providers }) {
       await tx.query('DELETE FROM games WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM game_marks WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM play_days WHERE user_id = $1 AND store = $2', [account.id, store]);
+      await tx.query('DELETE FROM score_history WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM events WHERE user_id = $1 AND store = $2', [account.id, store]);
       await tx.query('DELETE FROM goals WHERE user_id = $1 AND store = $2 AND completed_at IS NULL', [account.id, store]);
     });
@@ -241,6 +250,71 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     // As datas de desbloqueio também contam como dias jogados no calendário.
     for (const item of items) await recordPlay(db, account.id, found.store, found.title, item.unlockedAt);
     return { items, note: null };
+  });
+
+  // Comparar um jogo com amigos que o têm na mesma loja.
+  async function friendsWith(userId, mine) {
+    const { rows } = await db.query(
+      `SELECT g.user_id, g.title, g.unlocked, g.total, g.external_id, g.service, u.avatar, u.photo
+       FROM games g JOIN users u ON u.id = g.user_id
+       WHERE g.store = $2 AND g.user_id IN (
+         SELECT CASE WHEN requester_id = $1 THEN addressee_id ELSE requester_id END
+         FROM friendships WHERE accepted AND (requester_id = $1 OR addressee_id = $1))
+       ORDER BY g.unlocked DESC`, [userId, mine.store]);
+    const key = titleKey(mine.title);
+    const found = new Map();
+    for (const row of rows) if (titleKey(row.title) === key && !found.has(row.user_id)) found.set(row.user_id, row);
+    return found;
+  }
+
+  const entry = async (row) => ({
+    id: row.user_id,
+    name: await displayName(db, row.user_id),
+    avatar: row.avatar,
+    photo: row.avatar === 'photo' ? row.photo : '',
+    unlocked: row.unlocked,
+    total: row.total,
+  });
+
+  app.get('/games/:id/compare', { schema: { params: idParam } }, async ({ account, params }, reply) => {
+    const mine = await ownGame(account.id, params.id);
+    if (!mine) return reply.code(404).send({ error: 'Jogo não encontrado. Atualize a biblioteca.' });
+    const friends = [];
+    for (const row of (await friendsWith(account.id, mine)).values()) friends.push(await entry(row));
+    return friends;
+  });
+
+  /** Lista de conquistas de alguém, com a chave da própria pessoa. null quando não dá para buscar. */
+  async function listFor(userId, store, game) {
+    const { rows } = await db.query('SELECT credential_enc, username FROM connections WHERE user_id = $1 AND store = $2', [userId, store]);
+    if (!rows.length || !game.external_id) return null;
+    try {
+      return await providers.achievements[store](
+        { credential: vault.decrypt(rows[0].credential_enc), username: rows[0].username },
+        { externalId: game.external_id, service: game.service });
+    } catch (error) {
+      if (error instanceof ProviderError) return null;
+      throw error;
+    }
+  }
+
+  app.get('/games/:id/compare/:friendId', {
+    config: limited,
+    schema: { params: { type: 'object', properties: { id: idParam.properties.id, friendId: idParam.properties.id } } },
+  }, async ({ account, params }, reply) => {
+    const mine = await ownGame(account.id, params.id);
+    const theirs = mine && (await friendsWith(account.id, mine)).get(params.friendId);
+    if (!theirs) return reply.code(404).send({ error: 'Não achei esse jogo na conta do amigo.' });
+    const friend = await entry(theirs);
+    if (mine.store === 'NINTENDO') return { friend, items: [], note: 'O TrophyNX informa só a contagem, não a lista de conquistas.' };
+    const [my, other] = [await listFor(account.id, mine.store, mine), await listFor(theirs.user_id, mine.store, theirs)];
+    if (!my || !other) return { friend, items: [], note: 'Não deu para buscar a lista agora. Compare pela contagem.' };
+    const done = new Set(other.filter((item) => item.unlocked).map((item) => item.name));
+    return {
+      friend,
+      items: my.map((item) => ({ name: item.name, image: item.image, mine: item.unlocked, theirs: done.has(item.name) })),
+      note: null,
+    };
   });
 
   async function wishlist(userId) {

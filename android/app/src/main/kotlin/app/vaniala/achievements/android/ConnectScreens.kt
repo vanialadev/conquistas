@@ -66,6 +66,21 @@ fun RetroArchScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
 }
 
 @Composable
+fun SteamScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
+    var profile by rememberSaveable { mutableStateOf("") }
+    val action = rememberAction()
+    Screen("Steam", onBack) {
+        Hint("Via API oficial da Steam. Cole o link do seu perfil (steamcommunity.com/id/…) ou o seu ID de 17 números.")
+        Field("Link ou ID do perfil", profile, { profile = it })
+        ErrorText(action.error)
+        MainButton("Conectar", !action.busy) {
+            action.run(onDone) { session.stores.connectSteam(profile) }
+        }
+        Note("Na Steam, deixe o perfil e os \"detalhes dos jogos\" como públicos (Perfil > Editar perfil > Privacidade). Nenhuma senha é pedida.")
+    }
+}
+
+@Composable
 fun SwitchScreen(session: Session, onBack: () -> Unit, onDone: () -> Unit) {
     var manual by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf("") }

@@ -69,6 +69,7 @@ data class PlayerStats(
     val playstation: Int = 0,
     val nintendo: Int = 0,
     val retroarch: Int = 0,
+    val steam: Int = 0,
     val daysThisMonth: Int = 0,
     val playMinutes: Int? = null,
 )
@@ -87,7 +88,13 @@ data class FriendGame(
 }
 
 @Serializable
-data class FriendPage(val person: Friend, val stats: PlayerStats, val games: List<FriendGame>)
+data class FriendPage(
+    val person: Friend,
+    val stats: PlayerStats,
+    val games: List<FriendGame>,
+    /** Avisar quando essa pessoa desbloquear algo. */
+    val notify: Boolean = true,
+)
 
 @Serializable
 data class RankEntry(
@@ -105,6 +112,7 @@ data class RankEntry(
     val playstation: Int = 0,
     val nintendo: Int = 0,
     val retroarch: Int = 0,
+    val steam: Int = 0,
     val daysThisMonth: Int = 0,
     val playMinutes: Int? = null,
 )
@@ -121,7 +129,8 @@ enum class RankMetric(val title: String) {
     XBOX("Conquistas no Xbox"),
     PLAYSTATION("Troféus no PlayStation"),
     NINTENDO("Conquistas no Switch"),
-    RETROARCH("Conquistas no RetroArch");
+    RETROARCH("Conquistas no RetroArch"),
+    STEAM("Conquistas na Steam");
 
     /** null quando não há como saber (ex.: tempo de jogo sem PlayStation conectado). */
     fun value(entry: RankEntry): Int? = when (this) {
@@ -136,6 +145,7 @@ enum class RankMetric(val title: String) {
         PLAYSTATION -> entry.playstation
         NINTENDO -> entry.nintendo
         RETROARCH -> entry.retroarch
+        STEAM -> entry.steam
     }
 
     fun label(entry: RankEntry): String {

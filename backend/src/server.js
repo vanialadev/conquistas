@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { openDb } from './db.js';
 import { createMailer } from './mailer.js';
+import { createProviders } from './providers.js';
 
 const env = process.env;
 const production = env.NODE_ENV === 'production';
@@ -9,6 +10,7 @@ if (production && !env.DATABASE_URL) throw new Error('Defina DATABASE_URL em pro
 const db = await openDb({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './.data' });
 const app = await buildApp({
   db,
+  providers: createProviders({ steamKey: env.STEAM_API_KEY }),
   mailer: await createMailer({ smtpUrl: env.SMTP_URL, from: env.MAIL_FROM, production }),
   jwtSecret: env.JWT_SECRET,
   tokenKey: env.TOKEN_KEY,

@@ -22,6 +22,11 @@ class StoresRepository(private val api: Api) {
         if (username.isBlank() || apiKey.isBlank()) "Preencha o usuário e a chave de API."
         else errorOf { api.connect(Store.RETROARCH, ConnectRequest(apiKey.trim(), username.trim())) }
 
+    /** Só o link ou o ID do perfil: a chave da Steam fica no servidor. */
+    suspend fun connectSteam(profile: String): String? =
+        if (profile.isBlank()) "Cole o link do seu perfil da Steam."
+        else errorOf { api.connect(Store.STEAM, ConnectRequest(profile.trim())) }
+
     suspend fun importSwitch(content: String): String? = when {
         content.isBlank() -> "Não consegui ler esse arquivo."
         content.length > 1_000_000 -> "Arquivo grande demais para ser do TrophyNX."

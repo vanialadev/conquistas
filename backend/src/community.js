@@ -141,6 +141,7 @@ export function communityRoutes(app, { db }) {
       playstation: of('PLAYSTATION'),
       nintendo: of('NINTENDO'),
       retroarch: of('RETROARCH'),
+      steam: of('STEAM'),
       daysThisMonth: days[0].days,
       // Só a PlayStation informa tempo de jogo; null = não se sabe.
       playMinutes: time[0].minutes,
@@ -150,7 +151,9 @@ export function communityRoutes(app, { db }) {
   app.get('/friends/:id', { schema: { params: idParam } }, async ({ account, params }, reply) => {
     if (!(await friendIds(account.id)).includes(params.id)) return reply.code(404).send({ error: 'Vocês não são amigos.' });
     const games = await gamesOf(params.id);
+    const { rows: muted } = await db.query('SELECT 1 FROM friend_mutes WHERE user_id = $1 AND friend_id = $2', [account.id, params.id]);
     return {
+      notify: muted.length === 0,
       person: { ...(await person(params.id)), playing: nowPlaying(games) },
       stats: await stats(params.id, games),
       games: games.slice(0, 100).map(({ store, title, unlocked, total, image, status }) => ({ store, title, unlocked, total, image, status })),

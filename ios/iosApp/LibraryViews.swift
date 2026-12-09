@@ -83,6 +83,7 @@ struct GameView: View {
     @State private var marked: Int32?
     @State private var period = GoalPeriod.month
     @State private var savedGoal: String?
+    @State private var card: SharedImage?
     @State private var result: AchievementsResult?
     @State private var error: String?
 
@@ -121,6 +122,9 @@ struct GameView: View {
                         Label(marked == copy.id ? "Marcado no calendário" : "Joguei hoje", systemImage: "calendar.badge.plus")
                     }
                     .disabled(marked == copy.id)
+                    NavigationLink { CompareView(gameId: copy.id) } label: {
+                        Label("Comparar com um amigo", systemImage: "person.2")
+                    }
                 }
                 if copy.total > 0 && copy.status != .complete {
                     Section("Meta para completar") {
@@ -154,13 +158,24 @@ struct GameView: View {
                             Cover(image: achievement.image, title: "★", size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(achievement.name).font(.headline)
+                                if achievement.ultraRare { SmallTag("💎 Ultra rara") }
                                 if !achievement.description_.isEmpty { Hint(achievement.description_) }
-                                Hint(achievement.details)
+                                Hint([achievement.reward(store: copy.store), achievement.details].filter { !$0.isEmpty }.joined(separator: " · "))
                             }
                             Spacer()
-                            Image(systemName: achievement.unlocked ? "checkmark.circle.fill" : "lock.fill")
-                                .foregroundStyle(achievement.unlocked ? AnyShapeStyle(.tint) : AnyShapeStyle(.tertiary))
-                                .accessibilityLabel(achievement.unlocked ? "Desbloqueada" : "Bloqueada")
+                            if achievement.unlocked {
+                                Button {
+                                    Task { @MainActor in
+                                        card = await achievementCard(game: game.title, achievement: achievement, store: copy.store)
+                                    }
+                                } label: {
+                                    Image(systemName: "square.and.arrow.up")
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Compartilhar \(achievement.name)")
+                            } else {
+                                Image(systemName: "lock.fill").foregroundStyle(.tertiary).accessibilityLabel("Bloqueada")
+                            }
                         }
                     }
                 }
@@ -169,6 +184,8 @@ struct GameView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .storeTheme(game?.copies.first { $0.id == selected }?.store)
+        .sheet(item: $card) { ShareSheet(image: $0.image) }
         .task(id: selected) {
             result = nil
             result = try? await session.achievements.achievements(gameId: selected)

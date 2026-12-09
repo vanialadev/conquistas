@@ -4,6 +4,7 @@ import {
   exchangeAccessCodeForAuthTokens,
   exchangeNpssoForAccessCode,
   getTitleTrophies,
+  getUserTrophyProfileSummary,
   getUserPlayedGames,
   getUserTitles,
   getUserTrophiesEarnedForTitle,
@@ -43,14 +44,21 @@ const game = (title, unlocked, total, { platinum = total > 0 && unlocked >= tota
   lastPlayed,
 });
 
-const achievement = (name, description, unlocked, { unlockedAt = null, rarity = null, image = '' } = {}) => ({
+const achievement = (name, description, unlocked, { unlockedAt = null, rarity = null, image = '', points = null, trophy = '' } = {}) => ({
   name: String(name ?? 'Conquista').slice(0, 200),
   description: String(description ?? '').slice(0, 500),
   unlocked,
   unlockedAt: unlocked ? unlockedAt : null,
   rarity,
   image,
+  points,
+  trophy,
 });
+
+const count = (value) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.round(number) : null;
+};
 
 async function getJson(fetch, url, headers, name) {
   let response;
@@ -88,6 +96,17 @@ async function retroAchievements({ credential, username }, { fetch }) {
     }
     if (offset + size >= (body.Total ?? body.total ?? 0)) break;
   }
+  // O total de pontos é um extra: se falhar, as conquistas continuam valendo.
+  try {
+    const url = new URL('https://retroachievements.org/API/API_GetUserPoints.php');
+    url.search = new URLSearchParams({ u: username, y: credential });
+    const body = await getJson(fetch, url, {}, 'RetroAchievements');
+    const points = count(body.Points ?? body.points);
+    const softcore = count(body.SoftcorePoints ?? body.softcorePoints);
+    if (points !== null || softcore !== null) games.score = { points: (points ?? 0) + (softcore ?? 0) };
+  } catch {
+    // sem pontos desta vez
+  }
   return games;
 }
 
@@ -108,6 +127,7 @@ async function retroAchievementList({ credential, username }, { externalId }, { 
         unlockedAt: date(earned),
         rarity: players ? percent((awarded * 100) / players) : null,
         image: badge ? picture(`${RA_MEDIA}/Badge/${encodeURIComponent(badge)}.png`) : '',
+        points: count(item.Points ?? item.points),
       });
     });
 }
@@ -117,7 +137,7 @@ async function openXbl({ credential }, { fetch }) {
   const body = await getJson(fetch, 'https://api.xbl.io/v2/achievements', { 'x-authorization': credential, accept: 'application/json' }, 'OpenXBL');
   const titles = body.titles ?? body.content?.titles;
   if (!Array.isArray(titles)) throw new ProviderError('O OpenXBL mandou uma resposta que o app não entende.');
-  return titles
+  const games = titles
     .filter((title) => title.achievement)
     .map((title) => {
       const unlocked = Number(title.achievement.currentAchievements) || 0;
@@ -129,6 +149,9 @@ async function openXbl({ credential }, { fetch }) {
         lastPlayed: date(title.titleHistory?.lastTimePlayed),
       });
     });
+  const scores = titles.map((title) => count(title.achievement?.currentGamerscore)).filter((value) => value !== null);
+  if (scores.length) games.score = { gamerscore: scores.reduce((sum, value) => sum + value, 0) };
+  return games;
 }
 
 // Também fora da documentação do OpenXBL: confirmar com uma chave de verdade.
@@ -143,6 +166,7 @@ async function openXblList({ credential }, { externalId }, { fetch }) {
       unlockedAt: date(item.progression?.timeUnlocked),
       rarity: percent(item.rarity?.currentPercentage),
       image: picture(item.mediaAssets?.[0]?.url),
+      points: count(item.rewards?.find((reward) => reward.type === 'Gamerscore')?.value),
     });
   });
 }
@@ -187,6 +211,13 @@ async function playStation({ credential }) {
       if (offset + 800 >= page.totalItemCount) break;
     }
     await playStationPlayed(auth, games);
+    // Nível do perfil também é um extra.
+    try {
+      const { trophyLevel, earnedTrophies } = await getUserTrophyProfileSummary(auth, 'me');
+      games.score = { level: count(trophyLevel), ...earnedTrophies };
+    } catch {
+      // sem o nível desta vez
+    }
     return games;
   } catch {
     throw new ProviderError('A PlayStation não aceitou o token. Ele pode ter vencido: copie um npsso novo.');
@@ -208,6 +239,7 @@ async function playStationList({ credential }, { externalId, service }) {
         unlockedAt: date(own?.earnedDateTime),
         rarity: percent(own?.trophyEarnedRate),
         image: picture(item.trophyIconUrl),
+        trophy: ['bronze', 'silver', 'gold', 'platinum'].includes(item.trophyType) ? item.trophyType : '',
       });
     });
   } catch {
@@ -216,6 +248,101 @@ async function playStationList({ credential }, { externalId, service }) {
 }
 
 /** Lê o log.txt do TrophyNX (tem nomes e totais) ou, sem eles, o unlocks/<usuario>.json. */
+// Steam: a chave da API é do servidor (STEAM_API_KEY); a pessoa informa só o link do perfil ou o ID.
+// O perfil e os "detalhes dos jogos" precisam estar públicos.
+const steamUrl = (path, params) => {
+  const url = new URL(`https://api.steampowered.com/${path}`);
+  url.search = new URLSearchParams(params);
+  return url;
+};
+
+const steamKey = (key) => {
+  if (!key) throw new ProviderError('A Steam ainda não está ativa neste servidor.');
+  return key;
+};
+
+async function steamId(input, { fetch, key }) {
+  const text = String(input).trim();
+  const link = text.match(/steamcommunity\.com\/(profiles|id)\/([^/?#\s]+)/i);
+  const value = link ? link[2] : text;
+  if (/^\d{17}$/.test(value) && (!link || link[1].toLowerCase() === 'profiles')) return value;
+  if (!/^[A-Za-z0-9_-]{2,64}$/.test(value)) throw new ProviderError('Cole o link do seu perfil da Steam ou o seu ID de 17 números.');
+  const body = await getJson(fetch, steamUrl('ISteamUser/ResolveVanityURL/v1/', { key, vanityurl: value }), {}, 'Steam');
+  if (body.response?.success !== 1 || !body.response.steamid) throw new ProviderError('Não achei esse perfil na Steam. Confira o link.');
+  return String(body.response.steamid);
+}
+
+const PRIVATE = 'Não consegui ver seus jogos. Deixe o perfil e os "detalhes dos jogos" da Steam como públicos.';
+
+async function steam({ credential }, { fetch, key }) {
+  steamKey(key);
+  const id = await steamId(credential, { fetch, key });
+  const body = await getJson(fetch, steamUrl('IPlayerService/GetOwnedGames/v1/', {
+    key, steamid: id, include_appinfo: 1, include_played_free_games: 1,
+  }), {}, 'Steam');
+  const owned = body.response?.games;
+  if (!owned) throw new ProviderError(PRIVATE);
+  // A Steam não tem consulta em lote: uma chamada por jogo. Só os já jogados, os mais recentes primeiro.
+  const played = owned.filter((item) => item.playtime_forever > 0)
+    .sort((a, b) => (b.rtime_last_played ?? 0) - (a.rtime_last_played ?? 0)).slice(0, 150);
+  const found = new Array(played.length).fill(null);
+  let limited = false;
+  for (let from = 0; from < played.length; from += 10) {
+    await Promise.all(played.slice(from, from + 10).map(async (item, offset) => {
+      try {
+        const response = await fetch(steamUrl('ISteamUserStats/GetPlayerAchievements/v1/', { key, steamid: id, appid: item.appid }), { signal: AbortSignal.timeout(20_000) });
+        if (response.status === 429) limited = true;
+        if (!response.ok) return; // jogo sem conquistas, ou sem permissão
+        const list = (await response.json()).playerstats?.achievements;
+        if (!list?.length) return;
+        found[from + offset] = game(item.name, list.filter((entry) => entry.achieved === 1).length, list.length, {
+          externalId: item.appid,
+          image: picture(`https://cdn.cloudflare.steamstatic.com/steam/apps/${item.appid}/header.jpg`),
+          lastPlayed: item.rtime_last_played ? new Date(item.rtime_last_played * 1000).toISOString() : null,
+        });
+      } catch {
+        // este jogo fica de fora desta vez
+      }
+    }));
+  }
+  const games = found.filter(Boolean);
+  if (!games.length && limited) throw new ProviderError('Limite de requisições da Steam atingido. Tente daqui a uma hora.');
+  if (!games.length && played.length) throw new ProviderError(PRIVATE);
+  return games;
+}
+
+async function steamList({ credential }, { externalId }, { fetch, key }) {
+  steamKey(key);
+  const id = await steamId(credential, { fetch, key });
+  const body = await getJson(fetch, steamUrl('ISteamUserStats/GetPlayerAchievements/v1/', { key, steamid: id, appid: externalId, l: 'brazilian' }), {}, 'Steam');
+  const list = body.playerstats?.achievements;
+  if (!list) throw new ProviderError('A Steam não mandou as conquistas desse jogo.');
+  // Ícones e raridade são extras: se falharem, a lista continua valendo.
+  const icons = new Map();
+  const rarity = new Map();
+  try {
+    const schema = await getJson(fetch, steamUrl('ISteamUserStats/GetSchemaForGame/v2/', { key, appid: externalId, l: 'brazilian' }), {}, 'Steam');
+    for (const item of schema.game?.availableGameStats?.achievements ?? []) icons.set(item.name, item);
+  } catch {
+    // sem ícones
+  }
+  try {
+    const global = await getJson(fetch, steamUrl('ISteamUserStats/GetGlobalAchievementPercentagesForApp/v2/', { gameid: externalId }), {}, 'Steam');
+    for (const item of global.achievementpercentages?.achievements ?? []) rarity.set(item.name, percent(item.percent));
+  } catch {
+    // sem raridade
+  }
+  return list.map((item) => {
+    const extra = icons.get(item.apiname);
+    const unlocked = item.achieved === 1;
+    return achievement(item.name || extra?.displayName || item.apiname, item.description || extra?.description, unlocked, {
+      unlockedAt: unlocked && item.unlocktime ? date(new Date(item.unlocktime * 1000).toISOString()) : null,
+      rarity: rarity.get(item.apiname) ?? null,
+      image: picture(unlocked ? extra?.icon : extra?.icongray ?? extra?.icon),
+    });
+  });
+}
+
 export function parseTrophyNx(content) {
   const text = content.replace(/^﻿/, '');
   if (text.startsWith('TrophyNX scan log')) {
@@ -238,7 +365,8 @@ export function parseTrophyNx(content) {
   return [...counts].map(([titleId, unlocked]) => game(`Jogo ${titleId}`, unlocked, 0));
 }
 
-export const createProviders = ({ fetch = globalThis.fetch } = {}) => ({
+export const createProviders = ({ fetch = globalThis.fetch, steamKey: key = '' } = {}) => ({
+  STEAM: (account) => steam(account, { fetch, key }),
   RETROARCH: (account) => retroAchievements(account, { fetch }),
   XBOX: (account) => openXbl(account, { fetch }),
   PLAYSTATION: (account) => playStation(account),
@@ -246,5 +374,6 @@ export const createProviders = ({ fetch = globalThis.fetch } = {}) => ({
     RETROARCH: (account, item) => retroAchievementList(account, item, { fetch }),
     XBOX: (account, item) => openXblList(account, item, { fetch }),
     PLAYSTATION: (account, item) => playStationList(account, item),
+    STEAM: (account, item) => steamList(account, item, { fetch, key }),
   },
 });
