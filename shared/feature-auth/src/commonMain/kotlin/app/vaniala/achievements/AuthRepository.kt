@@ -17,6 +17,9 @@ class AuthRepository(private val api: Api) {
         (Validators.email(email) ?: Validators.password(password))?.let { AuthResult(error = it) }
             ?: signIn { api.login(AuthRequest(email.trim(), password)) }
 
+    /** idToken do Firebase, depois do login com Google ou Apple. */
+    suspend fun loginSocial(idToken: String): AuthResult = signIn { api.loginSocial(idToken) }
+
     suspend fun forgotPassword(email: String): String? =
         Validators.email(email) ?: errorOf { api.forgotPassword(email.trim()) }
 

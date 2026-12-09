@@ -80,6 +80,9 @@ class ProgressRepository(private val api: Api) {
         return items.filter { it.id > afterId && !it.read && it.type in listOf("FRIEND_UNLOCK", "FRIEND", "REACTION") }.reversed()
     }
 
+    suspend fun registerDevice(token: String, platform: String): String? = errorOf { api.registerDevice(token, platform) }
+    suspend fun unregisterDevice(token: String): String? = errorOf { api.unregisterDevice(token) }
+
     suspend fun suggestions(): SuggestionsResult {
         var items = emptyList<Suggestion>()
         val error = errorOf { items = api.suggestions() }

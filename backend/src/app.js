@@ -6,10 +6,13 @@ import { authRoutes } from './auth.js';
 import { tokenVault } from './crypto.js';
 import { libraryRoutes } from './library.js';
 import { createProviders } from './providers.js';
+import { makePusher } from './push.js';
+import { setPusher } from './progress.js';
 
-export async function buildApp({ db, mailer, jwtSecret, tokenKey, appUrl = 'http://localhost:3000', authLimit = 10, logger = false, trustProxy = false, providers = createProviders() }) {
+export async function buildApp({ db, mailer, jwtSecret, tokenKey, appUrl = 'http://localhost:3000', authLimit = 10, logger = false, trustProxy = false, providers = createProviders(), firebase = { enabled: false } }) {
   if (!jwtSecret || jwtSecret.length < 32) throw new Error('JWT_SECRET precisa ter pelo menos 32 caracteres (rode: npm run setup).');
   const vault = tokenVault(tokenKey);
+  setPusher(firebase.enabled ? makePusher(db, firebase) : null);
   const app = Fastify({ logger, trustProxy, bodyLimit: 64 * 1024 });
 
   app.setErrorHandler((error, request, reply) => {
@@ -25,7 +28,7 @@ export async function buildApp({ db, mailer, jwtSecret, tokenKey, appUrl = 'http
   const privacy = await readFile(new URL('./privacy.html', import.meta.url), 'utf8');
   app.get('/privacidade', async (request, reply) => reply.type('text/html; charset=utf-8').send(privacy));
   app.get('/health', async () => ({ ok: true }));
-  await app.register(authRoutes, { db, mailer, appUrl, authLimit });
+  await app.register(authRoutes, { db, mailer, appUrl, authLimit, firebase });
   await app.register(libraryRoutes, { db, vault, providers });
   return app;
 }

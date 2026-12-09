@@ -1,6 +1,7 @@
 import { buildApp } from './app.js';
 import { openDb } from './db.js';
 import { createMailer } from './mailer.js';
+import { createFirebase } from './firebase.js';
 import { createProviders } from './providers.js';
 
 const env = process.env;
@@ -11,6 +12,7 @@ const db = await openDb({ url: env.DATABASE_URL, dataDir: env.DATA_DIR || './.da
 const app = await buildApp({
   db,
   providers: createProviders({ steamKey: env.STEAM_API_KEY }),
+  firebase: await createFirebase({ serviceAccount: env.FIREBASE_SERVICE_ACCOUNT }),
   mailer: await createMailer({ smtpUrl: env.SMTP_URL, from: env.MAIL_FROM, production }),
   jwtSecret: env.JWT_SECRET,
   tokenKey: env.TOKEN_KEY,

@@ -32,6 +32,22 @@ fun LoginScreen(session: Session, onForgot: () -> Unit, onRegister: () -> Unit) 
                 askBiometrics(context as FragmentActivity, "Entrar no Conquistas") { action.run { session.loginWithSaved() } }
             }
         }
+        if (Firebase.available(context)) {
+            MainButton("Entrar com Google", enabled = !action.busy) {
+                action.run {
+                    val token = Firebase.googleIdToken(context as FragmentActivity)
+                    if (token == null) null else session.loginSocial(token)
+                }
+            }
+        }
+        if (Firebase.available(context)) {
+            MainButton("Entrar com Facebook", enabled = !action.busy) {
+                action.run {
+                    val token = Firebase.facebookIdToken(context as FragmentActivity)
+                    if (token == null) null else session.loginSocial(token)
+                }
+            }
+        }
         Link("Esqueci a senha", onForgot)
         Link("Criar conta", onRegister)
     }

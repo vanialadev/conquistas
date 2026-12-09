@@ -1,5 +1,6 @@
 package app.vaniala.achievements.android
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -172,9 +173,11 @@ fun NotificationsScreen(session: Session, onBack: () -> Unit) {
         value = session.game.openNotifications()
         session.refreshProgress()
     }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     fun choose(on: Boolean) {
         reminders = on
         Reminders.choose(context, on)
+        scope.launch { if (on) session.registerPush() else session.unregisterPush() }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { choose(it) }
     Screen("Notificações", onBack) {

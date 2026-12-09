@@ -5,3 +5,5 @@ local.properties
 .env
 .DS_Store
 xcuserdata/
+google-services.json
+GoogleService-Info.plist

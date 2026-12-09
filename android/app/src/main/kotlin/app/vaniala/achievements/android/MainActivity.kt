@@ -5,6 +5,8 @@ import android.os.Bundle
 import android.os.SystemClock
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 import androidx.activity.compose.setContent
 import android.app.Application
@@ -143,7 +145,27 @@ class Session(application: Application) : AndroidViewModel(application) {
         Reminders.choose(getApplication(), false)
     }
 
+    suspend fun loginSocial(idToken: String): String? {
+        val result = auth.loginSocial(idToken)
+        user = result.user
+        return result.error
+    }
+
+    /** Avisa o servidor do código deste aparelho (para o push). Chamado quando há login. */
+    suspend fun registerPush() {
+        if (!Reminders.isOn(getApplication())) return
+        Firebase.deviceToken(getApplication())?.let { game.registerDevice(it, "android") }
+    }
+
+    suspend fun unregisterPush() {
+        Firebase.deviceToken(getApplication())?.let { game.unregisterDevice(it) }
+    }
+
     fun logout() {
+        // UNDISPATCHED: o pedido sai agora, ainda com a sessão, antes de ela ser apagada.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            Firebase.deviceToken(getApplication())?.let { game.unregisterDevice(it) }
+        }
         auth.logout()
         signedOut()
     }
@@ -156,6 +178,7 @@ class MainActivity : FragmentActivity() {
         startAds(this)
         // Confere na Google Play se a assinatura continua valendo.
         lifecycleScope.launch { session.billing.refresh() }
+        lifecycleScope.launch { if (session.user != null) session.registerPush() }
         setContent { App(session) }
     }
 
