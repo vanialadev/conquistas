@@ -74,7 +74,7 @@ fun GameExtras(session: Session, gameId: Int, loaded: AchievementsResult?) {
         )
     }
     loaded?.multiplayer?.forEach { entry ->
-        Item("👥 ${entry.achievement}", { Text("👥") }, trailing = { TextButton({ partnerFor = entry }) { Text("Procurar parceiro") } }) {
+        Item(entry.achievement, { Text("👥") }, trailing = { TextButton({ partnerFor = entry }) { Text("Procurar parceiro") } }) {
             Column {
                 Hint(entry.note.ifEmpty { "Exige mais de um jogador." })
                 Hint("Fonte: ${entry.source}")
