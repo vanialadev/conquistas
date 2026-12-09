@@ -217,4 +217,13 @@ test('o arquivo de curadoria publica as marcações com fonte', async () => {
   assert.equal(await seedFlags(db, new URL(`file://${file}`)), 1);
   const { rows } = await db.query("SELECT status FROM curated_flags WHERE game_title = 'Jogo do Arquivo'");
   assert.equal(rows[0].status, 'PUBLISHED');
+
+  // Item pendente vai para revisão e não desfaz o que já foi decidido no admin.
+  await writeFile(file, JSON.stringify([
+    { game: 'Jogo Pendente', kind: 'MISSABLE', achievement: 'Nova', note: 'Fase 1', source: 'Wiki', status: 'PENDING' },
+    { game: 'Jogo do Arquivo', kind: 'MISSABLE', achievement: 'Rara', note: 'Capítulo 2', source: 'Wiki', status: 'PENDING' },
+  ]));
+  await seedFlags(db, new URL(`file://${file}`));
+  const after = (await db.query("SELECT game_title, status FROM curated_flags WHERE game_title IN ('Jogo Pendente', 'Jogo do Arquivo') ORDER BY game_title")).rows;
+  assert.deepEqual(after, [{ game_title: 'Jogo Pendente', status: 'PENDING' }, { game_title: 'Jogo do Arquivo', status: 'PUBLISHED' }]);
 });

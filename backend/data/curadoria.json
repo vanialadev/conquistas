@@ -1,1 +1,378 @@
-[]
+[
+  {
+    "game": "The Witcher 3: Wild Hunt",
+    "kind": "MISSABLE",
+    "achievement": "Full Crew",
+    "note": "Ajude Cerys ou Hjalmar em King's Gambit e faça Brothers in Arms antes da Isle of Mists",
+    "source": "PowerPyx https://powerpyx.com/guides/the-witcher-3-wild-hunt-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "The Witcher 3: Wild Hunt",
+    "kind": "MISSABLE",
+    "achievement": "Assassin of Kings",
+    "note": "Perde-se se faltar missão secundária exigida antes da Isle of Mists (Reason of State)",
+    "source": "PowerPyx https://powerpyx.com/guides/the-witcher-3-wild-hunt-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "The Witcher 3: Wild Hunt",
+    "kind": "MISSABLE",
+    "achievement": "Woodland Spirit",
+    "note": "Aceitar a oferta de Harald em vez da de Sven impede a luta",
+    "source": "PowerPyx https://powerpyx.com/guides/the-witcher-3-wild-hunt-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "Elden Ring",
+    "kind": "MISSABLE",
+    "achievement": "Elden Lord",
+    "note": "Ao iniciar qualquer outro final, os demais ficam bloqueados na jogada",
+    "source": "PowerPyx https://www.powerpyx.com/elden-ring-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Elden Ring",
+    "kind": "MISSABLE",
+    "achievement": "Age of the Stars",
+    "note": "Bloqueado por outro final ou ao matar Ranni/Renna",
+    "source": "PowerPyx https://www.powerpyx.com/elden-ring-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Elden Ring",
+    "kind": "MISSABLE",
+    "achievement": "Lord of Frenzied Flame",
+    "note": "Bloqueado se outro final for iniciado; a porta vermelha atrás de Mohg o trava",
+    "source": "PowerPyx https://www.powerpyx.com/elden-ring-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Elden Ring",
+    "kind": "MISSABLE",
+    "achievement": "Legendary Armaments",
+    "note": "Bolt of Gransax some após derrotar Maliketh (Capital destruída)",
+    "source": "PowerPyx https://www.powerpyx.com/elden-ring-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Elden Ring",
+    "kind": "MISSABLE",
+    "achievement": "Lichdragon Fortissax",
+    "note": "Perde-se se matar Fia (Deathbed Companion) antes do chefe",
+    "source": "PowerPyx https://www.powerpyx.com/elden-ring-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Bloodborne",
+    "kind": "MISSABLE",
+    "achievement": "Yharnam Sunrise",
+    "note": "Ao falar com Gehrman começa o NG+ sem volta; faça backup do save",
+    "source": "PowerPyx https://powerpyx.com/guides/bloodborne.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "Dark Souls III",
+    "kind": "MISSABLE",
+    "achievement": "Covenant: Mound-makers",
+    "note": "Antes de derrotar o Curse-rotted Greatwood (recuperável na NG+)",
+    "source": "PowerPyx https://powerpyx.com/guides/dark-souls-3-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "Dark Souls III",
+    "kind": "MISSABLE",
+    "achievement": "Covenant: Watchdogs of Farron",
+    "note": "Perdível após derrotar Abyss Watchers; um NPC mata o lobo (recuperável na NG+)",
+    "source": "PowerPyx https://powerpyx.com/guides/dark-souls-3-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "Dark Souls III",
+    "kind": "MISSABLE",
+    "achievement": "The Usurpation of Fire",
+    "note": "Perde se curar o Hollowing (Dark Sigil, Fire Keeper Soul, Purging Stones) ou avançar além da quest",
+    "source": "PowerPyx https://powerpyx.com/guides/dark-souls-3-trophy-guide.html",
+    "status": "PENDING"
+  },
+  {
+    "game": "Red Dead Redemption 2",
+    "kind": "MISSABLE",
+    "achievement": "Lending a Hand",
+    "note": "Jogar honrado desde o início: precisa de Honra nível 4 até o Capítulo 6 (Do Not Seek Absolution)",
+    "source": "PowerPyx https://www.powerpyx.com/red-dead-redemption-2-trophy-guide/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Red Dead Redemption 2",
+    "kind": "MISSABLE",
+    "achievement": "Friends With Benefits",
+    "note": "Uma atividade de companheiro em cada acampamento: só nos Capítulos 2, 3 e 4",
+    "source": "PowerPyx https://www.powerpyx.com/red-dead-redemption-2-trophy-guide/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Red Dead Redemption 2",
+    "kind": "MISSABLE",
+    "achievement": "Give to the Poor",
+    "note": "Antes de terminar o Capítulo 4 (depois não há mais caixa de dízimo)",
+    "source": "PowerPyx https://www.powerpyx.com/red-dead-redemption-2-trophy-guide/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Red Dead Redemption 2",
+    "kind": "MISSABLE",
+    "achievement": "Errand Boy",
+    "note": "Antes de terminar o Capítulo 4",
+    "source": "PowerPyx https://www.powerpyx.com/red-dead-redemption-2-trophy-guide/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Persona 5 Royal",
+    "kind": "MISSABLE",
+    "achievement": "Cruiser of Pride: Capsized",
+    "note": "Evitar o Bad Ending e concluir o palácio do Shido (cruzeiro)",
+    "source": "TheGamer https://www.thegamer.com/persona-5-royal-p5r-trophies-achievements-platinum-guide/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "It Took Two",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Minigame Megalomania",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Fried Friendship",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Struck A Pose",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Plastic Prison Breakers",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Faraway Frequencies",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Look At Him Go",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Snackosaurus",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Lost And Found",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "It Takes Two",
+    "kind": "MULTIPLAYER",
+    "achievement": "Mood Swing",
+    "note": "Exige 2 jogadores (co-op local ou online)",
+    "source": "PowerPyx https://www.powerpyx.com/it-takes-two-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Rooting For You",
+    "note": "Ganhar uma cozinha no modo Versus (exige outro jogador)",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "It's a Cook-Off!",
+    "note": "Terminar 15 partidas no Versus (exige outro jogador)",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "The All Seeing Fry-Cook",
+    "note": "Exige 4 jogadores: fase com 4 chefs de óculos",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Bear Picnic",
+    "note": "Exige 4 jogadores: fase do Campfire com 4 chefs urso",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Boxing Champion",
+    "note": "Exige 2+ jogadores: 3 estrelas com todos de Box Chef (Classic)",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "New World Order",
+    "note": "Exige 4 jogadores: fase com 4 chefs répteis",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Monster Mash",
+    "note": "Exige 3 jogadores: 4-2 com Lobisomem, Fantasma e Vampiro",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Space Jelly",
+    "note": "Exige 4 jogadores: passar ingrediente 15 vezes entre aliens",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Food Critic",
+    "note": "Exige outro jogador: jogar 5 tomates nele",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Overcooked! All You Can Eat",
+    "kind": "MULTIPLAYER",
+    "achievement": "Infestation",
+    "note": "Exige 4 jogadores: 2-2 com todos de Rat chef",
+    "source": "PowerPyx https://www.powerpyx.com/overcooked-all-you-can-eat-trophy-guide-roadmap/",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Team Building",
+    "note": "Exige co-op: todas as câmaras do curso Team Building",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "You Saved Science",
+    "note": "Exige co-op: todas as câmaras de todos os cursos co-op",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Still Alive",
+    "note": "Exige co-op: Curso 4 sem você nem o parceiro morrer",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Narbacular Drop",
+    "note": "Exige parceiro co-op: portal sob ele enquanto faz gesto",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Empty Gesture",
+    "note": "Exige parceiro co-op: derrubá-lo no ácido durante um gesto",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Air Show",
+    "note": "Exige co-op: 2 gestos no ar antes de tocar o chão",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Four Ring Circus",
+    "note": "Exige co-op: entrar em 4 portais sem tocar o chão",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Friends List With Benefits",
+    "note": "Exige co-op: abraçar 3 amigos diferentes da lista",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Professor Portal",
+    "note": "Exige co-op online com amigo que nunca jogou: curso de calibração",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  },
+  {
+    "game": "Portal 2",
+    "kind": "MULTIPLAYER",
+    "achievement": "Rock Portal Scissors",
+    "note": "Exige co-op: ganhar 3 partidas seguidas de pedra-papel-tesoura",
+    "source": "The Portal Wiki https://theportalwiki.com/wiki/Obtaining_portal_2_achievements",
+    "status": "PENDING"
+  }
+]

@@ -18,9 +18,19 @@ const itemSchema = {
   },
 };
 
-/** Cria ou atualiza marcações já publicadas. Usada pelo admin e pelo arquivo data/curadoria.json. */
+/**
+ * Cria ou atualiza marcações já publicadas. Usada pelo admin e pelo arquivo data/curadoria.json.
+ * Item com "status": "PENDING" entra só para revisão e nunca desfaz uma decisão já tomada no /admin.
+ */
 export async function importFlags(db, items) {
   for (const item of items) {
+    if (item.status === 'PENDING') {
+      await db.query(
+        `INSERT INTO curated_flags (game_key, game_title, kind, achievement, achievement_key, note, source, status)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, 'PENDING') ON CONFLICT (game_key, kind, achievement_key) DO NOTHING`,
+        [titleKey(item.game), item.game.trim(), item.kind, item.achievement.trim(), titleKey(item.achievement), (item.note ?? '').trim(), item.source.trim()]);
+      continue;
+    }
     await db.query(
       `INSERT INTO curated_flags (game_key, game_title, kind, achievement, achievement_key, note, source, status)
        VALUES ($1, $2, $3, $4, $5, $6, $7, 'PUBLISHED')
