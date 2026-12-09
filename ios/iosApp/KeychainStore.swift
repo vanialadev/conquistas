@@ -2,13 +2,17 @@ import Foundation
 import Security
 import Shared
 
-/// Guarda a sessão no Keychain do aparelho.
+/// Guarda um texto no Keychain do aparelho: a sessão ou o login salvo.
 final class KeychainStore: SessionStore {
-    private let query: [String: Any] = [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "app.vaniala.achievements",
-        kSecAttrAccount as String: "session",
-    ]
+    private let query: [String: Any]
+
+    init(account: String = "session") {
+        query = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: "app.vaniala.achievements",
+            kSecAttrAccount as String: account,
+        ]
+    }
 
     func read() -> String? {
         var search = query

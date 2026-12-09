@@ -16,6 +16,48 @@ final class Session: ObservableObject {
     @Published var appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system {
         didSet { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") }
     }
+    private let saved = KeychainStore(account: "credentials")
+    /// Pedir Face ID ao abrir e guardar o login para entrar sem digitar. Ligado por padrão.
+    @Published var biometricsOn = UserDefaults.standard.object(forKey: "biometrics") as? Bool ?? true {
+        didSet {
+            UserDefaults.standard.set(biometricsOn, forKey: "biometrics")
+            if !biometricsOn { forgetLogin() }
+        }
+    }
+    @Published var locked = false
+    @Published var hasSavedLogin = false
+    private var leftAt: Date?
+
+    func remember(email: String, password: String) {
+        guard biometricsOn, Biometrics.available else { return }
+        saved.write(value: "\(email.trimmingCharacters(in: .whitespaces))\n\(password)")
+        hasSavedLogin = true
+    }
+
+    func forgetLogin() {
+        saved.write(value: nil)
+        hasSavedLogin = false
+    }
+
+    /// Entra com o login salvo. Só chamar depois do Face ID. Devolve a mensagem de erro, ou nil.
+    @MainActor
+    func loginWithSaved() async -> String? {
+        let parts = saved.read()?.split(separator: "\n", maxSplits: 1).map(String.init) ?? []
+        guard parts.count == 2 else { return "Digite o e-mail e a senha." }
+        let result = try? await auth.login(email: parts[0], password: parts[1])
+        user = result?.user
+        return result == nil ? "Não deu para entrar. Tente de novo." : result?.error
+    }
+
+    /// Volta a pedir o Face ID depois de 5 minutos fora do app.
+    func scene(_ phase: ScenePhase) {
+        if phase == .background { leftAt = Date() }
+        if phase == .active, let leftAt, Date().timeIntervalSince(leftAt) > 300, user != nil, biometricsOn, Biometrics.available {
+            locked = true
+        }
+        if phase == .active { leftAt = nil }
+    }
+
     /// A animação do troféu roda ao abrir o app já logado e logo depois de entrar.
     @Published var introShown = false
 
@@ -27,6 +69,8 @@ final class Session: ObservableObject {
         achievements = AchievementsRepository(api: api)
         community = CommunityRepository(api: api)
         user = auth.currentUser()
+        locked = user != nil && biometricsOn && Biometrics.available
+        hasSavedLogin = saved.read() != nil
         api.onSessionExpired = { [weak self] in
             DispatchQueue.main.async { self?.signedOut() }
         }
@@ -45,6 +89,7 @@ final class Session: ObservableObject {
 
     func signedOut() {
         user = nil
+        locked = false
         introShown = false
         connections = []
         library = []
@@ -59,12 +104,15 @@ final class Session: ObservableObject {
 @main
 struct ConquistasApp: App {
     @StateObject private var session = Session()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
             ZStack {
                 if session.user == nil {
                     NavigationStack { LoginView() }
+                } else if session.locked {
+                    LockView()
                 } else {
                     MainView()
                     if !session.introShown {
@@ -75,6 +123,7 @@ struct ConquistasApp: App {
             .environmentObject(session)
             .tint(session.theme.palette.tint)
             .onAppear { session.appearance.apply() }
+            .onChange(of: scenePhase) { session.scene(scenePhase) }
             .onChange(of: session.appearance) { session.appearance.apply() }
         }
     }

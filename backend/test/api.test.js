@@ -253,3 +253,13 @@ test('amigos: convite precisa de aceite; ranking e perfil não mostram e-mail', 
   await call('DELETE', `/friends/${friend.id}`, undefined, ana);
   assert.equal((await call('GET', '/ranking', undefined, ana)).json().length, 1);
 });
+
+test('sessão: token antigo ganha um novo; token recente não', async () => {
+  const { token } = await newUser();
+  assert.equal((await call('GET', '/me', undefined, token)).headers['x-token'], undefined);
+  const { sub, v } = app.jwt.decode(token);
+  const old = app.jwt.sign({ sub, v, iat: Math.floor(Date.now() / 1000) - 3 * 86_400 });
+  const fresh = (await call('GET', '/me', undefined, old)).headers['x-token'];
+  assert.ok(fresh);
+  assert.equal((await call('GET', '/me', undefined, fresh)).statusCode, 200);
+});

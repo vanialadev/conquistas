@@ -11,9 +11,9 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Guarda a sessão cifrada com uma chave que não sai do Android Keystore. */
-class SecureStore(context: Context) : SessionStore {
-    private val preferences = context.getSharedPreferences("session", Context.MODE_PRIVATE)
+/** Guarda um texto cifrado (a sessão ou o login salvo) com uma chave que não sai do Android Keystore. */
+class SecureStore(context: Context, name: String = "session") : SessionStore {
+    private val preferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
     override fun read(): String? = runCatching {
         val (iv, data) = preferences.getString("value", null)!!.split(":").map { Base64.decode(it, Base64.NO_WRAP) }

@@ -52,8 +52,12 @@ fun App(session: Session) {
             // Entrar ou sair da conta recomeça a navegação do zero.
             val loggedIn = session.user != null
             Box {
-                key(loggedIn) { if (loggedIn) MainNav(session) else AuthNav(session) }
-                if (loggedIn && !session.introShown) TrophyIntro { session.introShown = true }
+                if (loggedIn && session.locked) {
+                    LockScreen(session)
+                } else {
+                    key(loggedIn) { if (loggedIn) MainNav(session) else AuthNav(session) }
+                    if (loggedIn && !session.introShown) TrophyIntro { session.introShown = true }
+                }
             }
         }
     }

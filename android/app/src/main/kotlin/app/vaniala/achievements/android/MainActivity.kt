@@ -2,7 +2,8 @@ package app.vaniala.achievements.android
 
 import android.content.Context
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.os.SystemClock
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.compose.setContent
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
@@ -26,6 +27,51 @@ class Session(application: Application) : AndroidViewModel(application) {
     val achievements = AchievementsRepository(api)
     val community = CommunityRepository(api)
     var user by mutableStateOf(auth.currentUser())
+    private val saved = SecureStore(application, "credentials")
+    private val security = application.getSharedPreferences("seguranca", Context.MODE_PRIVATE)
+    /** Pedir digital/rosto ao abrir e guardar o login para entrar sem digitar. Ligado por padrão. */
+    var biometricsOn by mutableStateOf(security.getBoolean("biometria", true))
+        private set
+    var locked by mutableStateOf(user != null && biometricsOn && hasBiometrics(application))
+    private var leftAt = 0L
+
+    var hasSavedLogin by mutableStateOf(saved.read() != null)
+        private set
+
+    fun remember(email: String, password: String) {
+        if (!biometricsOn || !hasBiometrics(getApplication())) return
+        saved.write("${email.trim()}\n$password")
+        hasSavedLogin = true
+    }
+
+    fun forgetLogin() {
+        saved.write(null)
+        hasSavedLogin = false
+    }
+
+    fun chooseBiometrics(on: Boolean) {
+        biometricsOn = on
+        security.edit().putBoolean("biometria", on).apply()
+        if (!on) forgetLogin()
+    }
+
+    /** Entra com o login salvo. Só chamar depois da digital/rosto. Devolve a mensagem de erro, ou null. */
+    suspend fun loginWithSaved(): String? {
+        val (email, password) = saved.read()?.split("\n", limit = 2) ?: return "Digite o e-mail e a senha."
+        val result = auth.login(email, password)
+        user = result.user
+        return result.error
+    }
+
+    fun left() {
+        leftAt = SystemClock.elapsedRealtime()
+    }
+
+    /** Volta a pedir a digital depois de 5 minutos fora do app. */
+    fun cameBack() {
+        val away = leftAt != 0L && SystemClock.elapsedRealtime() - leftAt > 5 * 60_000
+        if (away && user != null && biometricsOn && hasBiometrics(getApplication())) locked = true
+    }
     private val prefs = application.getSharedPreferences("aparencia", Context.MODE_PRIVATE)
     var theme by mutableStateOf(AppTheme.entries.firstOrNull { it.name == prefs.getString("theme", null) } ?: AppTheme.PLAYSTATION)
         private set
@@ -60,6 +106,7 @@ class Session(application: Application) : AndroidViewModel(application) {
 
     fun signedOut() {
         user = null
+        locked = false
         introShown = false
         connections = null
         library = null
@@ -71,10 +118,20 @@ class Session(application: Application) : AndroidViewModel(application) {
     }
 }
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val session = ViewModelProvider(this)[Session::class.java]
         setContent { App(session) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ViewModelProvider(this)[Session::class.java].cameBack()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) ViewModelProvider(this)[Session::class.java].left()
     }
 }

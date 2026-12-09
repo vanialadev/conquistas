@@ -17,6 +17,10 @@ export async function libraryRoutes(app, { db, vault, providers }) {
     const { rows } = await db.query('SELECT id, name, email, token_version FROM users WHERE id = $1', [Number(request.user.sub)]);
     if (rows[0]?.token_version !== request.user.v) return reply.code(401).send({ error: 'Entre na sua conta de novo.' });
     request.account = rows[0];
+    // Quem usa o app não é deslogado: um token com mais de um dia ganha um novo, válido por mais 30 dias.
+    if (Date.now() / 1000 - request.user.iat > 86_400) {
+      reply.header('x-token', app.jwt.sign({ sub: String(rows[0].id), v: rows[0].token_version }));
+    }
   });
 
   async function connections(userId) {

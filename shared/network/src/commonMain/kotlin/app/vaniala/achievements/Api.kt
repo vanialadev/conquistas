@@ -142,7 +142,11 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
         } catch (e: Exception) {
             throw ApiException("Sem conexão com o servidor. Confira a internet e tente de novo.")
         }
-        if (response.status.isSuccess()) return response
+        if (response.status.isSuccess()) {
+            // O servidor renova o login de quem está usando o app.
+            response.headers["x-token"]?.let { fresh -> session?.let { signIn(it.copy(token = fresh)) } }
+            return response
+        }
         if (response.status.value == 401 && token != null && !path.startsWith("/auth/")) {
             logout()
             onSessionExpired?.invoke()

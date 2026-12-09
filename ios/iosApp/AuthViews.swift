@@ -10,11 +10,19 @@ struct LoginView: View {
     var body: some View {
         Screen(title: "Entrar") {
             Field(label: "E-mail", text: $email, keyboard: .emailAddress)
+                .textContentType(.username)
             Field(label: "Senha", text: $password, secure: true)
+                .textContentType(.password)
             ErrorText(message: error)
+            if session.hasSavedLogin && session.biometricsOn && Biometrics.available {
+                MainButton(title: "Entrar com \(Biometrics.name)") {
+                    if await Biometrics.ask() { error = await session.loginWithSaved() }
+                }
+            }
             MainButton(title: "Entrar") {
                 let result = try? await session.auth.login(email: email, password: password)
                 error = result?.error
+                if result?.user != nil { session.remember(email: email, password: password) }
                 session.user = result?.user
             }
             Section {
@@ -44,6 +52,7 @@ struct RegisterView: View {
             MainButton(title: "Criar conta") {
                 let result = try? await session.auth.register(name: name, email: email, password: password, confirmation: confirmation)
                 error = result?.error
+                if result?.user != nil { session.remember(email: email, password: password) }
                 session.user = result?.user
             }
             Button("Já tem conta? Entrar") { dismiss() }.frame(maxWidth: .infinity)
