@@ -8,6 +8,9 @@ CREATE TABLE IF NOT EXISTS users (
   token_version integer NOT NULL DEFAULT 0,
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS nickname text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar text NOT NULL DEFAULT '';
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo text NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS connections (
   user_id        integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   store          text NOT NULL,
@@ -26,6 +29,41 @@ CREATE TABLE IF NOT EXISTS games (
   manual   boolean NOT NULL DEFAULT false
 );
 ALTER TABLE games ADD COLUMN IF NOT EXISTS platinum boolean NOT NULL DEFAULT false;
+ALTER TABLE games ADD COLUMN IF NOT EXISTS external_id text NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN IF NOT EXISTS service text NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN IF NOT EXISTS image text NOT NULL DEFAULT '';
+ALTER TABLE games ADD COLUMN IF NOT EXISTS last_played timestamptz;
+-- Status escolhido à mão. Fica fora de games para sobreviver às sincronizações.
+CREATE TABLE IF NOT EXISTS game_marks (
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  store   text NOT NULL,
+  title   text NOT NULL,
+  status  text NOT NULL,
+  PRIMARY KEY (user_id, store, title)
+);
+CREATE TABLE IF NOT EXISTS wishlist (
+  id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  store      text NOT NULL,
+  title      text NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS friend_code text;
+CREATE UNIQUE INDEX IF NOT EXISTS users_friend_code ON users (friend_code);
+ALTER TABLE connections ADD COLUMN IF NOT EXISTS play_minutes integer;
+CREATE TABLE IF NOT EXISTS friendships (
+  requester_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  addressee_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  accepted     boolean NOT NULL DEFAULT false,
+  PRIMARY KEY (requester_id, addressee_id)
+);
+CREATE TABLE IF NOT EXISTS play_days (
+  user_id integer NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  day     date NOT NULL,
+  store   text NOT NULL,
+  title   text NOT NULL,
+  PRIMARY KEY (user_id, day, store, title)
+);
 CREATE INDEX IF NOT EXISTS games_user_store ON games (user_id, store);
 CREATE TABLE IF NOT EXISTS password_resets (
   token_hash text PRIMARY KEY,

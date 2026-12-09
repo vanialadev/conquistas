@@ -2,10 +2,6 @@ import SwiftUI
 import Shared
 
 extension Color {
-    static let ink = Color(argb: 0xFF231F20)
-    static let soft = Color(argb: 0xFFF0EEEE)
-    static let success = Color(argb: 0xFF72A797)
-
     init(argb: Int64) {
         self.init(red: Double((argb >> 16) & 0xFF) / 255,
                   green: Double((argb >> 8) & 0xFF) / 255,
@@ -13,16 +9,19 @@ extension Color {
     }
 }
 
+/// Tela padrão do iOS: lista agrupada com título grande, nas cores do tema.
 struct Screen<Content: View>: View {
+    @EnvironmentObject private var session: Session
     let title: String
     @ViewBuilder let content: Content
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 12) { content }
-                .padding(.horizontal, 24)
-                .padding(.vertical, 8)
+        List {
+            Group { content }
+                .listRowBackground(session.theme.palette.card)
         }
+        .scrollContentBackground(.hidden)
+        .background(session.theme.palette.background)
         .navigationTitle(title)
         .scrollDismissesKeyboard(.interactively)
     }
@@ -41,14 +40,12 @@ struct Field: View {
         .keyboardType(keyboard)
         .textInputAutocapitalization(keyboard == .emailAddress ? .never : .sentences)
         .autocorrectionDisabled()
-        .padding(14)
-        .background(Color.soft, in: RoundedRectangle(cornerRadius: 12))
     }
 }
 
+/// Linha de ação principal de um formulário.
 struct MainButton: View {
     let title: String
-    var color: Color = .ink
     let action: () async -> Void
     @State private var busy = false
 
@@ -60,11 +57,12 @@ struct MainButton: View {
                 busy = false
             }
         } label: {
-            Text(title).fontWeight(.semibold).frame(maxWidth: .infinity).padding(.vertical, 6)
+            HStack(spacing: 8) {
+                if busy { ProgressView() }
+                Text(title).fontWeight(.semibold)
+            }
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .tint(color)
         .disabled(busy)
     }
 }
@@ -77,13 +75,8 @@ struct Hint: View {
 
 struct Note: View {
     let text: String
-    var color: Color = .soft
     var body: some View {
-        Text(verbatim: text)
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(14)
-            .background(color, in: RoundedRectangle(cornerRadius: 12))
+        Text(verbatim: text).font(.footnote).foregroundStyle(.secondary)
     }
 }
 

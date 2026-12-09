@@ -5,7 +5,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
@@ -57,6 +56,6 @@ fun ForgotScreen(session: Session, onBack: () -> Unit) {
         MainButton("Enviar link", enabled = !action.busy) {
             action.run(onSuccess = { sent = true }) { session.auth.forgotPassword(email) }
         }
-        if (sent) Note("Se existir uma conta com esse e-mail, o link chega em instantes. Olhe também o spam.", Color(0xFFE7F2EF))
+        if (sent) Note("Se existir uma conta com esse e-mail, o link chega em instantes. Olhe também o spam.")
     }
 }

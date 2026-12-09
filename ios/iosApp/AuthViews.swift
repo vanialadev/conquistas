@@ -17,12 +17,10 @@ struct LoginView: View {
                 error = result?.error
                 session.user = result?.user
             }
-            VStack(spacing: 14) {
+            Section {
                 NavigationLink("Esqueci a senha") { ForgotView() }
                 NavigationLink("Criar conta") { RegisterView() }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
         }
     }
 }
@@ -73,8 +71,7 @@ struct ForgotView: View {
                 }
             }
             if sent {
-                Note(text: "Se existir uma conta com esse e-mail, o link chega em instantes. Olhe também o spam.",
-                     color: Color(argb: 0xFFE7F2EF))
+                Note(text: "Se existir uma conta com esse e-mail, o link chega em instantes. Olhe também o spam.")
             }
         }
         .onChange(of: email) { sent = false }

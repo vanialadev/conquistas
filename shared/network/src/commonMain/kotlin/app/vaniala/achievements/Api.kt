@@ -38,6 +38,18 @@ data class ConnectRequest(val credential: String, val username: String = "")
 data class ImportRequest(val content: String)
 
 @Serializable
+data class StatusRequest(val status: StatusChoice)
+
+@Serializable
+data class WishRequest(val title: String, val store: Store)
+
+@Serializable
+data class ProfileRequest(val name: String, val nickname: String, val avatar: String, val photo: String? = null)
+
+@Serializable
+data class FriendRequest(val code: String)
+
+@Serializable
 private data class ErrorBody(val error: String)
 
 /** Erro com mensagem pronta para mostrar na tela. */
@@ -75,13 +87,36 @@ class Api(private val baseUrl: String, private val store: SessionStore, engine: 
         logout()
     }
 
+    suspend fun profile(): Profile = send(HttpMethod.Get, "/me").body()
+    suspend fun saveProfile(request: ProfileRequest): Profile {
+        val saved: Profile = send(HttpMethod.Put, "/me", request).body()
+        // O nome novo vale também para a sessão guardada no aparelho.
+        session?.let { signIn(it.copy(name = saved.name)) }
+        return saved
+    }
+
     suspend fun connections(): List<Connection> = send(HttpMethod.Get, "/connections").body()
     suspend fun connect(store: Store, request: ConnectRequest) { send(HttpMethod.Post, "/connections/${store.name}", request) }
     suspend fun sync(store: Store) { send(HttpMethod.Post, "/connections/${store.name}/sync") }
     suspend fun disconnect(store: Store) { send(HttpMethod.Delete, "/connections/${store.name}") }
     suspend fun importSwitch(content: String) { send(HttpMethod.Post, "/import/switch", ImportRequest(content)) }
     suspend fun addGame(game: Game) { send(HttpMethod.Post, "/games/manual", game) }
-    suspend fun games(store: Store): List<Game> = send(HttpMethod.Get, "/achievements/${store.name}").body()
+
+    suspend fun library(): List<LibraryGame> = send(HttpMethod.Get, "/library").body()
+    suspend fun achievements(gameId: Int): AchievementList = send(HttpMethod.Get, "/games/$gameId/achievements").body()
+    suspend fun setStatus(gameId: Int, status: StatusChoice) { send(HttpMethod.Put, "/games/$gameId/status", StatusRequest(status)) }
+    suspend fun wishlist(): List<Wish> = send(HttpMethod.Get, "/wishlist").body()
+    suspend fun addWish(request: WishRequest) { send(HttpMethod.Post, "/wishlist", request) }
+    suspend fun removeWish(id: Int) { send(HttpMethod.Delete, "/wishlist/$id") }
+
+    suspend fun calendar(month: String): List<PlayDay> = send(HttpMethod.Get, "/calendar?month=$month").body()
+    suspend fun markPlayed(gameId: Int) { send(HttpMethod.Post, "/games/$gameId/played") }
+    suspend fun friends(): Friends = send(HttpMethod.Get, "/friends").body()
+    suspend fun addFriend(request: FriendRequest) { send(HttpMethod.Post, "/friends", request) }
+    suspend fun acceptFriend(id: Int) { send(HttpMethod.Post, "/friends/$id/accept") }
+    suspend fun removeFriend(id: Int) { send(HttpMethod.Delete, "/friends/$id") }
+    suspend fun friend(id: Int): FriendPage = send(HttpMethod.Get, "/friends/$id").body()
+    suspend fun ranking(): List<RankEntry> = send(HttpMethod.Get, "/ranking").body()
 
     private fun signIn(new: Session): User {
         session = new

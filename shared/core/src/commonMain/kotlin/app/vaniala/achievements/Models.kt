@@ -3,11 +3,11 @@ package app.vaniala.achievements
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class Store(val title: String, val colorHex: Long) {
-    XBOX("Xbox", 0xFF107C10),
-    PLAYSTATION("PlayStation", 0xFF0070D1),
-    NINTENDO("Switch (TrophyNX)", 0xFFE60012),
-    RETROARCH("RetroArch", 0xFF7C4DFF),
+enum class Store(val title: String, val colorHex: Long, val shortTitle: String, val badge: String) {
+    XBOX("Xbox", 0xFF107C10, "Xbox", "X"),
+    PLAYSTATION("PlayStation", 0xFF0070D1, "PlayStation", "PS"),
+    NINTENDO("Switch (TrophyNX)", 0xFFC9000F, "Switch", "SW"),
+    RETROARCH("RetroArch", 0xFF6C3BF0, "RetroArch", "RA"),
 }
 
 @Serializable

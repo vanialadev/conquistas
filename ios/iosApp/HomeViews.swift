@@ -1,64 +1,90 @@
 import SwiftUI
 import Shared
 
+struct MainView: View {
+    var body: some View {
+        TabView {
+            NavigationStack { HomeView() }
+                .tabItem { Label("Início", systemImage: "house") }
+            NavigationStack { SearchView() }
+                .tabItem { Label("Busca", systemImage: "magnifyingglass") }
+            NavigationStack { AchievementsView() }
+                .tabItem { Label("Conquistas", systemImage: "trophy") }
+            NavigationStack { FriendsView() }
+                .tabItem { Label("Amigos", systemImage: "person.2") }
+            NavigationStack { ProfileView() }
+                .tabItem { Label("Perfil", systemImage: "person.crop.circle") }
+        }
+    }
+}
+
 struct HomeView: View {
     @EnvironmentObject var session: Session
-    @State private var connections: [Connection] = []
     @State private var loading = true
     @State private var error: String?
-    @State private var confirming = false
+
+    private var playing: [LibraryGame] {
+        Array(Library.shared.filter(games: session.library, query: "", store: nil, status: .playing).prefix(3))
+    }
 
     var body: some View {
         Screen(title: "Oi, \(session.user?.name ?? "")!") {
-            if loading && connections.isEmpty { ProgressView().frame(maxWidth: .infinity) }
+            if loading && session.connections.isEmpty { ProgressView().frame(maxWidth: .infinity) }
             ErrorText(message: error)
-            if error != nil && connections.isEmpty { MainButton(title: "Tentar de novo") { await load() } }
-            ForEach(connections, id: \.store.name) { connection in
-                NavigationLink {
-                    StoreView(store: connection.store, connected: connection.connected)
-                } label: {
-                    HStack(spacing: 16) {
-                        RoundedRectangle(cornerRadius: 10)
-                            .fill(Color(argb: connection.store.colorHex))
-                            .frame(width: 40, height: 40)
-                        VStack(alignment: .leading) {
-                            Text(connection.store.title).fontWeight(.bold).foregroundStyle(Color.ink)
-                            Hint(connection.status)
+            if error != nil && session.connections.isEmpty { MainButton(title: "Tentar de novo") { await load() } }
+            if session.connections.contains(where: { $0.connected }) {
+                HStack {
+                    Stat(value: "\(session.connections.reduce(0) { $0 + Int($1.achievements) })", name: "conquistas")
+                    Stat(value: "\(Library.shared.completed(games: session.library))", name: "jogos 100%")
+                }
+            }
+            NavigationLink { CalendarView() } label: { Label("Calendário", systemImage: "calendar") }
+            if !playing.isEmpty {
+                Section("Continuar jogando") {
+                    ForEach(playing, id: \.title) { game in
+                        NavigationLink { GameView(gameId: (game.copies.first { $0.status == .playing } ?? game.copies[0]).id) } label: {
+                            GameRow(game: game)
                         }
-                        Spacer()
                     }
-                    .padding(16)
-                    .background(Color.soft, in: RoundedRectangle(cornerRadius: 12))
                 }
             }
-            Button("Sair") { session.logout() }.frame(maxWidth: .infinity)
-            Button("Excluir minha conta", role: .destructive) { confirming = true }.frame(maxWidth: .infinity)
+            if !session.connections.isEmpty {
+                Section("Suas contas") {
+                    ForEach(session.connections, id: \.store.name) { connection in
+                        NavigationLink {
+                            StoreView(store: connection.store, connected: connection.connected)
+                        } label: {
+                            HStack(spacing: 12) {
+                                StoreBadge(store: connection.store)
+                                VStack(alignment: .leading) {
+                                    Text(connection.store.title)
+                                    Hint(connection.status)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
+        .toolbar {
+            NavigationLink { CalendarView() } label: { Image(systemName: "calendar") }
+                .accessibilityLabel("Calendário")
+            NavigationLink { WishlistView() } label: { Image(systemName: "heart") }
+                .accessibilityLabel("Lista de desejos")
+        }
+        .refreshable { await load() }
         .onAppear { Task { @MainActor in await load() } }
-        .alert("Excluir conta?", isPresented: $confirming) {
-            Button("Excluir", role: .destructive) {
-                Task { @MainActor in
-                    error = (try? await session.auth.deleteAccount()) ?? nil
-                    if error == nil { session.user = nil }
-                }
-            }
-            Button("Cancelar", role: .cancel) {}
-        } message: {
-            Text("Apaga sua conta, as chaves das lojas e a lista de jogos. Não dá para desfazer.")
-        }
     }
 
     @MainActor
     private func load() async {
         loading = true
-        let result = try? await session.stores.connections()
-        error = result?.error
-        if let result, result.error == nil { connections = result.items }
+        error = await session.refresh()
         loading = false
     }
 }
 
-/// Mostra a tela de conexão até a loja estar conectada; depois, a lista de conquistas.
+/// Mostra a tela de conexão até a loja estar conectada; depois, a conta com os jogos.
 struct StoreView: View {
     let store: Store
     @State var connected: Bool
@@ -66,7 +92,7 @@ struct StoreView: View {
 
     var body: some View {
         if connected && !managing {
-            GamesView(store: store) { managing = true }
+            AccountView(store: store) { managing = true }
         } else {
             ConnectView(store: store) {
                 connected = true
@@ -76,61 +102,63 @@ struct StoreView: View {
     }
 }
 
-struct GamesView: View {
+/// Conta conectada: números e jogos dessa plataforma.
+struct AccountView: View {
     @EnvironmentObject var session: Session
     @Environment(\.dismiss) private var dismiss
     let store: Store
     let onManage: () -> Void
-    @State private var connection: Connection?
-    @State private var games: [Game]?
     @State private var error: String?
+    @State private var confirming = false
+
+    // Só a cópia desta plataforma de cada jogo.
+    private var games: [LibraryGame] {
+        session.library.compactMap { game in
+            guard let copy = game.copies.first(where: { $0.store == store }) else { return nil }
+            return game.doCopy(title: game.title, image: game.image, copies: [copy])
+        }
+    }
 
     var body: some View {
-        Screen(title: store.title) {
-            if let connection { Hint("\(connection.achievements) conquistas · \(connection.platinums) platinas") }
-            if games == nil && error == nil { ProgressView().frame(maxWidth: .infinity) }
+        Screen(title: store == .nintendo ? "Switch importado" : "\(store.shortTitle) conectado") {
+            HStack {
+                Stat(value: "\(games.count)", name: "jogos")
+                Stat(value: "\(session.connections.first { $0.store == store }?.achievements ?? 0)", name: "conquistas")
+                Stat(value: "\(Library.shared.completed(games: games))", name: "100%")
+            }
             ErrorText(message: error)
-            if error == nil && games?.isEmpty == true { Note(text: "Nenhum jogo por aqui ainda.") }
-            ForEach(Array((games ?? []).enumerated()), id: \.offset) { _, game in
-                HStack(spacing: 14) {
-                    Circle()
-                        .fill(Color(argb: 0xFFD6D2D3))
-                        .frame(width: 48, height: 48)
-                        .overlay(Text(String(game.title.prefix(1))).font(.title3))
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(game.title).fontWeight(.bold)
-                        ProgressView(value: Double(game.progress)).tint(.success)
-                        Hint(game.label)
-                    }
+            Section {
+                ForEach(games, id: \.title) { game in
+                    NavigationLink { GameView(gameId: game.copies[0].id) } label: { GameRow(game: game) }
                 }
-                .padding(14)
-                .background(Color.soft, in: RoundedRectangle(cornerRadius: 12))
+                if games.isEmpty { Note(text: "Nenhum jogo por aqui ainda.") }
+            } header: {
+                Text("Jogos")
+            } footer: {
+                if store != .nintendo { Text("Puxe para baixo para atualizar.") }
             }
-            if store == .nintendo {
-                Button("Importar ou adicionar jogo", action: onManage).frame(maxWidth: .infinity)
-            } else {
-                MainButton(title: "Atualizar") {
-                    error = (try? await session.stores.sync(store: store)) ?? nil
-                    if error == nil { await load() }
-                }
-                Button("Trocar a chave", action: onManage).frame(maxWidth: .infinity)
+            Section {
+                Button(store == .nintendo ? "Importar ou adicionar jogo" : "Trocar a chave", action: onManage)
+                Button("Desconectar", role: .destructive) { confirming = true }
             }
+        }
+        .confirmationDialog("Desconectar \(store.shortTitle)?", isPresented: $confirming, titleVisibility: .visible) {
             Button("Desconectar", role: .destructive) {
                 Task { @MainActor in
                     error = (try? await session.stores.disconnect(store: store)) ?? nil
-                    if error == nil { dismiss() }
+                    if error == nil {
+                        _ = await session.refresh()
+                        dismiss()
+                    }
                 }
             }
-            .frame(maxWidth: .infinity)
+        } message: {
+            Text("Apaga a chave e os jogos dessa conta.")
         }
-        .task { await load() }
-    }
-
-    @MainActor
-    private func load() async {
-        connection = (try? await session.stores.connections())?.items.first { $0.store == store }
-        let result = try? await session.achievements.games(store: store)
-        error = result?.error
-        games = result?.items ?? []
+        .refreshable {
+            if store != .nintendo { error = (try? await session.stores.sync(store: store)) ?? nil }
+            if error == nil { error = await session.refresh() }
+        }
+        .task { error = await session.refresh() }
     }
 }
